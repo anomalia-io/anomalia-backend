@@ -1,4 +1,4 @@
-site_name: Anomalía · Documentación
+site_name: Documentación
 site_description: Guía operativa y referencia técnica de Anomalía.
 site_url: https://anomalia-io.github.io/anomalia-backend/reference/
 repo_url: https://github.com/anomalia-io/anomalia-backend
@@ -48,6 +48,9 @@ markdown_extensions:
       alternate_style: true
   - pymdownx.tasklist:
       custom_checkbox: true
+
+extra_css:
+  - assets/stylesheets/extra.css
 
 hooks:
   - scripts/mkdocs_hooks.py
