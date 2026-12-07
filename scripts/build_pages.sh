@@ -5,14 +5,18 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT"
 
 rm -rf .pages-build _site
-mkdir -p .pages-build/reference
+mkdir -p .pages-build/reference/assets/images .pages-build/reference/assets/icons
 cp -R docs/. .pages-build/reference/
+cp frontend/assets/images/logo-email.png .pages-build/reference/assets/images/
+cp frontend/assets/icons/favicon.ico .pages-build/reference/assets/icons/
 
 mkdocs build --clean --strict -f mkdocs.yml
 
-mkdir -p _site/guides _site/assets/videos _site/js
+mkdir -p _site/guides _site/assets/videos _site/assets/images _site/assets/icons _site/js
 cp -R frontend/guides/. _site/guides/
 cp -R frontend/assets/videos/. _site/assets/videos/
+cp frontend/assets/images/logo-email.png _site/assets/images/
+cp frontend/assets/icons/favicon.ico _site/assets/icons/
 cp frontend/js/i18n*.js _site/js/
 cp scripts/pages-home.html _site/index.html
 

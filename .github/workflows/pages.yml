@@ -6,6 +6,8 @@ on:
     paths:
       - "docs/**"
       - "frontend/guides/**"
+      - "frontend/assets/images/**"
+      - "frontend/assets/icons/**"
       - "frontend/assets/videos/**"
       - "frontend/js/i18n*.js"
       - "mkdocs.yml"

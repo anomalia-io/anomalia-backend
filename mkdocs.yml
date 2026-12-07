@@ -11,6 +11,8 @@ use_directory_urls: false
 theme:
   name: material
   language: es
+  logo: assets/images/logo-email.png
+  favicon: assets/icons/favicon.ico
   palette:
     - scheme: slate
       primary: cyan
