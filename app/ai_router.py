@@ -11,8 +11,6 @@ from .ai_providers import (
     AI_PROVIDER_CATALOG,
     DEFAULT_AI_PROVIDER,
     DEFAULT_GEMINI_MODEL,
-    DEFAULT_ANALYSIS_LANGUAGE,
-    ANALYSIS_LANGUAGES,
     AIProviderError,
     get_ai_settings,
     get_gemini_models,
@@ -207,7 +205,6 @@ class AIConfigPayload(BaseModel):
     zen_api_key: Optional[str] = None
     gemini_api_key: Optional[str] = None
     gemini_model: Optional[str] = None
-    analysis_language: Optional[str] = None
 
 
 class AITestPayload(BaseModel):
@@ -242,8 +239,6 @@ def get_ai_config(admin_payload: dict = Depends(verify_admin_token)) -> Dict[str
         "has_zen_key": bool(settings.get("zen_api_key")),
         "has_gemini_key": bool(settings.get("gemini_api_key")),
         "gemini_model": settings.get("gemini_model") or DEFAULT_GEMINI_MODEL,
-        "analysis_language": settings.get("analysis_language") or DEFAULT_ANALYSIS_LANGUAGE,
-        "analysis_languages": ANALYSIS_LANGUAGES,
     }
 
 
@@ -254,20 +249,8 @@ def save_ai_config(payload: AIConfigPayload, admin_payload: dict = Depends(verif
         raise HTTPException(status_code=400, detail="Proveedor de IA desconocido.")
     gemini_model = (payload.gemini_model or "").strip() or DEFAULT_GEMINI_MODEL
 
-    analysis_language = None
-    if payload.analysis_language is not None:
-        analysis_language = payload.analysis_language.strip().lower()
-        if analysis_language not in ANALYSIS_LANGUAGES:
-            raise HTTPException(
-                status_code=400,
-                detail=f"Idioma de análisis no soportado: {payload.analysis_language}",
-            )
-
     updates = ["selected_provider = %s", "gemini_model = %s", "updated_at = CURRENT_TIMESTAMP"]
     params: List[Any] = [payload.provider, gemini_model]
-    if analysis_language is not None:
-        updates.append("analysis_language = %s")
-        params.append(analysis_language)
     if payload.zen_api_key is not None:
         updates.append("zen_api_key = %s")
         params.append(payload.zen_api_key)
@@ -288,14 +271,13 @@ def save_ai_config(payload: AIConfigPayload, admin_payload: dict = Depends(verif
             )
         else:
             cursor.execute(
-                "INSERT INTO ai_settings (selected_provider, zen_api_key, gemini_api_key, gemini_model, analysis_language) "
-                "VALUES (%s, %s, %s, %s, %s)",
+                "INSERT INTO ai_settings (selected_provider, zen_api_key, gemini_api_key, gemini_model) "
+                "VALUES (%s, %s, %s, %s)",
                 (
                     payload.provider,
                     payload.zen_api_key or "",
                     payload.gemini_api_key or "",
                     gemini_model,
-                    analysis_language or DEFAULT_ANALYSIS_LANGUAGE,
                 ),
             )
         conn.commit()

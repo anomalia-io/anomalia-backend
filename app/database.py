@@ -449,6 +449,7 @@ def _init_db_ddl(conn, cursor, hash_password_func):
             smtp_from VARCHAR(255) DEFAULT '',
             proxy_url VARCHAR(500) DEFAULT '',
             proxy_enabled BOOLEAN DEFAULT FALSE,
+            ui_language VARCHAR(5) DEFAULT 'en',
             updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
         );
     """)
@@ -480,6 +481,10 @@ def _init_db_ddl(conn, cursor, hash_password_func):
     cursor.execute("ALTER TABLE system_settings ADD COLUMN IF NOT EXISTS oidc_require_email_verified BOOLEAN NOT NULL DEFAULT TRUE")
     cursor.execute("ALTER TABLE system_settings ADD COLUMN IF NOT EXISTS oidc_username_claim VARCHAR(50) DEFAULT 'email'")
     cursor.execute("ALTER TABLE system_settings ADD COLUMN IF NOT EXISTS oidc_groups_claim VARCHAR(50) DEFAULT 'groups'")
+
+    cursor.execute("ALTER TABLE system_settings ADD COLUMN IF NOT EXISTS ui_language VARCHAR(5) DEFAULT 'en'")
+    cursor.execute("ALTER TABLE system_settings ALTER COLUMN ui_language SET DEFAULT 'en'")
+    cursor.execute("UPDATE system_settings SET ui_language = 'en' WHERE ui_language IS NULL OR ui_language = ''")
 
     # spec 018: destinatarios de alertas por tenant (X correos), gestionados desde
     # el panel Alerts (conf) por el perfil alerts_manager.

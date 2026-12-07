@@ -79,9 +79,20 @@ PARSES_TLS_CA_FILE = os.getenv("PARSES_TLS_CA_FILE", "").strip()
 # Nombre del Secret de proyecto que lleva la CA del proxy.
 PARSES_PROXY_SECRET_NAME = os.getenv("PARSES_PROXY_SECRET_NAME", "anomalia-proxy-ca")
 
-# Vida del token de proxy (default 24h). Se re-emite en cada login; mantiene los
-# datasources de Perses utilizables sin volver a iniciar sesion en el mismo dia.
+# Vida del token de proxy (default 24h). El token queda embebido en el datasource
+# de Perses y no hay reemision por login: el backend lo renueva periodicamente
+# (ver PARSES_PROXY_TOKEN_REFRESH_SECONDS y el loop de main.lifespan).
 PARSES_PROXY_TOKEN_TTL_SECONDS = int(os.getenv("PARSES_PROXY_TOKEN_TTL", "86400"))
+
+# Cada cuanto se re-mintea el token embebido en los datasources de Perses. Default
+# TTL/4 (6h para 24h), con piso de 60s. Debe ser bastante menor que el TTL para que
+# ninguna consulta encuentre el token vencido con el backend en ejecucion.
+PARSES_PROXY_TOKEN_REFRESH_SECONDS = int(
+    os.getenv(
+        "PARSES_PROXY_TOKEN_REFRESH_SECONDS",
+        str(max(60, PARSES_PROXY_TOKEN_TTL_SECONDS // 4)),
+    )
+)
 
 PARSES_PROJECT_PREFIX = os.getenv("PARSES_PROJECT_PREFIX", "anomalia")
 
@@ -895,6 +906,120 @@ def provision_tenant_parses(tenant_id: int) -> dict[str, Any]:
         outputs["error"] = str(last_error)
         raise RuntimeError(f"parses_provision tenant {tenant_id}: {last_error}") from last_error
     return outputs
+
+
+def active_tenant_ids() -> list[int]:
+    """IDs de los tenants activos, en orden estable (catch-up y refresco)."""
+    conn = get_db_connection()
+    cursor = conn.cursor()
+    try:
+        cursor.execute("SELECT id FROM tenants WHERE status = 'active' ORDER BY id")
+        return [row[0] for row in cursor.fetchall()]
+    finally:
+        cursor.close()
+        conn.close()
+
+
+def _refresh_fallback(
+    tenant_id: int, project: str, ds_name: str, reason: str
+) -> dict[str, Any]:
+    """Recrea el datasource cuando no se puede renovar solo el token."""
+    logger.info(
+        "Token Parses: datasource %s/%s no renovable (%s); provisioning completo del tenant %s",
+        project, ds_name, reason, tenant_id,
+    )
+    outputs = provision_tenant_parses(tenant_id)
+    return {
+        "tenant_id": tenant_id,
+        "project": project,
+        "datasource": ds_name,
+        "refreshed": False,
+        "fallback": True,
+        "provisioning": outputs,
+    }
+
+
+def refresh_tenant_parses_token(tenant_id: int) -> dict[str, Any]:
+    """Renueva el token de servicio embebido en el datasource del tenant.
+
+    Hace GET del datasource existente y reemplaza solo el header
+    ``X-Anomalia-Token``, preservando URL, CA (``proxy.spec.secret``) y cualquier
+    otro ajuste. No re-PUTea dashboards, así que no pisa cambios hechos desde la
+    UI de Perses. Si el datasource no existe o el payload no tiene la forma
+    esperada, cae a ``provision_tenant_parses`` para recrearlo.
+    """
+    tenant = tenant_datasource_row(tenant_id)
+    if tenant is None:
+        return {
+            "tenant_id": tenant_id,
+            "refreshed": False,
+            "error": "tenant sin datasource habilitado",
+        }
+
+    plugin_kind = PLUGIN_KIND_BY_STORAGE.get(tenant["kind"])
+    if not plugin_kind:
+        return {
+            "tenant_id": tenant_id,
+            "refreshed": False,
+            "error": f"tipo de almacenamiento sin plugin: {tenant['kind']}",
+        }
+
+    project = tenant_parses_project_name(tenant["slug"])
+    ds_name = _datasource_name(tenant["name"])
+    url = f"{PARSES_API_URL}/projects/{project}/datasources/{ds_name}"
+    token = mint_tenant_parses_token(tenant_id)
+
+    with httpx.Client(timeout=30.0) as client:
+        existing = client.get(url)
+        if existing.status_code != 200:
+            return _refresh_fallback(
+                tenant_id, project, ds_name, f"HTTP {existing.status_code}"
+            )
+
+        try:
+            payload = existing.json()
+            proxy_spec = payload["spec"]["plugin"]["spec"]["proxy"]["spec"]
+            if not isinstance(proxy_spec, dict):
+                raise TypeError("proxy.spec no es un objeto")
+            headers = proxy_spec.setdefault("headers", {})
+            if not isinstance(headers, dict):
+                raise TypeError("proxy.spec.headers no es un objeto")
+            headers["X-Anomalia-Token"] = f"Bearer {token}"
+        except (KeyError, TypeError, ValueError) as exc:
+            return _refresh_fallback(
+                tenant_id, project, ds_name, f"payload inesperado: {exc}"
+            )
+
+        resp = client.put(url, json=payload)
+        if resp.status_code not in (200, 201):
+            resp.raise_for_status()
+
+    logger.info(
+        "Token de proxy renovado en datasource %s/%s (tenant %s).",
+        project, ds_name, tenant_id,
+    )
+    return {
+        "tenant_id": tenant_id,
+        "project": project,
+        "datasource": ds_name,
+        "refreshed": True,
+    }
+
+
+def refresh_all_tenant_parses_tokens() -> list[dict[str, Any]]:
+    """Renueva el token de todos los tenants activos, tolerando fallos por tenant."""
+    results: list[dict[str, Any]] = []
+    for tenant_id in active_tenant_ids():
+        try:
+            results.append(refresh_tenant_parses_token(tenant_id))
+        except Exception as exc:  # noqa: BLE001 - un tenant no debe frenar al resto
+            logger.warning(
+                "Refresco token Parses falló para tenant %s: %s", tenant_id, exc
+            )
+            results.append(
+                {"tenant_id": tenant_id, "refreshed": False, "error": str(exc)}
+            )
+    return results
 
 
 def _delete_project(client: httpx.Client, project: str) -> bool:

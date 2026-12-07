@@ -477,10 +477,12 @@ class VmalertWorker(BaseWorker):
     async def _process_vmalert_undeploy(self, job_id: str, tenant_id: int, payload: dict):
         """Undeploy vmalert instance for tenant (sin txn durante Ansible, spec 011 §4.2)."""
         managed_silence = not bool((payload or {}).get('skip_silence'))
+        settle_tenant_id = tenant_id if (payload or {}).get('settle', True) else None
         with planned_vmalert_silences(
             [tenant_id] if managed_silence else [],
             f"vmalert_undeploy:{job_id}",
             job_id=job_id,
+            settle_tenant_id=settle_tenant_id,
         ):
             await self._update_progress(job_id, 10, "preparing")
             data = await asyncio.to_thread(self._undeploy_load, job_id, tenant_id)
@@ -613,9 +615,15 @@ class VmalertWorker(BaseWorker):
             [tenant_id],
             f"vmalert_redeploy:{job_id}",
             job_id=job_id,
+            settle_tenant_id=tenant_id,
         ):
             await self._process_vmalert_undeploy(job_id, tenant_id, undeploy_payload)
             await self._process_vmalert_deploy(job_id, tenant_id, payload)
+        try:
+            from .alerts_worker import enqueue_alerts_reconcile
+            await asyncio.to_thread(enqueue_alerts_reconcile, "vmalert_redeploy")
+        except Exception as exc:  # noqa: BLE001
+            logger.warning("No se pudo encolar reconciliación de alertas tras redeploy %s: %s", tenant_id, exc)
 
     async def _process_vmalert_reload(self, job_id: str, tenant_id: int, payload: dict):
         """Reload vmalert instance via HTTP /-/reload (spec 011: timeout + healthcheck + retry)."""

@@ -10,8 +10,11 @@ push a sus dispositivos). El job `alert_resolved` solo notifica la regularizaci�
 """
 import asyncio
 import logging
+import os
+import time
 from typing import Any, Dict, List, Optional
 
+import httpx
 from psycopg2.extras import Json
 
 from ..ai_providers import (
@@ -28,7 +31,10 @@ from ..ai_providers import (
     parse_alert_analysis,
 )
 from ..ai_status import record_ai_failure, record_ai_success
+from ..alert_silences import resolve_alertmanager_url
 from ..database import get_db_connection
+from ..email_templates import alert_html
+from ..i18n import get_ui_language, t
 from ..mailer import (
     EmailNotConfiguredError,
     is_email_configured,
@@ -38,7 +44,39 @@ from ..notifications import notify_user
 from ..push import send_push_to_tenant
 from .base import BaseWorker
 
+from prometheus_client import Counter, Gauge, REGISTRY
+
 logger = logging.getLogger("anomalia.workers")
+
+
+def _get_or_create_metric(factory, name, *args, **kwargs):
+    try:
+        return factory(name, *args, **kwargs)
+    except ValueError:
+        return REGISTRY._names_to_collectors.get(name)
+
+
+ALERTS_RECONCILE_TOTAL = _get_or_create_metric(
+    Counter,
+    "anomalia_alerts_reconcile_runs_total",
+    "Ejecuciones del reconciliador de alertas contra Alertmanager",
+    ["result"],
+)
+ALERTS_RECONCILE_CLOSED = _get_or_create_metric(
+    Counter,
+    "anomalia_alerts_reconcile_closed_total",
+    "Alertas firing cerradas por reconciliación contra Alertmanager",
+)
+ALERTS_RECONCILE_LAST_SUCCESS = _get_or_create_metric(
+    Gauge,
+    "anomalia_alerts_reconcile_last_success_timestamp_seconds",
+    "Unix timestamp del último reconcile exitoso contra Alertmanager",
+)
+ALERTS_RECONCILE_LAST_CLOSED = _get_or_create_metric(
+    Gauge,
+    "anomalia_alerts_reconcile_last_closed",
+    "Cantidad de alertas cerradas en la última reconciliación",
+)
 
 ALERT_ANALYZE_JOB_TYPE = "alert_analyze"
 ALERT_RESOLVED_JOB_TYPE = "alert_resolved"
@@ -66,6 +104,12 @@ ALERT_WORKER_INTERVAL_SECONDS = 5
 # Alertas analizadas en paralelo por el ejecutor (spec 018). Acotado para no
 # saturar al proveedor de IA ni la cuota de tokens.
 ALERT_WORKER_MAX_CONCURRENCY = 4
+# Reconciliación contra Alertmanager: cierra firing huérfanos cuando se perdió un
+# webhook resolved (redeploy, caída, import). Fail-open si AM no responde.
+ALERTS_RECONCILE_JOB_TYPE = "alerts_reconcile"
+ALERTS_RECONCILE_INTERVAL_SECONDS = int(os.getenv("ALERTS_RECONCILE_INTERVAL_SECONDS", "60"))
+ALERTS_RECONCILE_TIMEOUT_SECONDS = int(os.getenv("ALERTS_RECONCILE_TIMEOUT_SECONDS", "30"))
+ALERTS_RECONCILE_REF_ID = 1
 
 
 class AlertWorker(BaseWorker):
@@ -79,12 +123,18 @@ class AlertWorker(BaseWorker):
     ):
         super().__init__(
             interval=interval,
-            job_types=[ALERT_ANALYZE_JOB_TYPE, ALERT_RESOLVED_JOB_TYPE],
+            job_types=[ALERT_ANALYZE_JOB_TYPE, ALERT_RESOLVED_JOB_TYPE, ALERTS_RECONCILE_JOB_TYPE],
             max_concurrency=max_concurrency,
             notifier=notifier,
         )
+        self._last_reconcile_at = 0.0
 
     async def process_job(self, job_id: str, job_type: str, ref_id: int, payload: dict):
+        if job_type == ALERTS_RECONCILE_JOB_TYPE:
+            result = await asyncio.to_thread(self._reconcile_with_alertmanager)
+            logger.info("alerts_reconcile job %s: %s", job_id, result)
+            return
+
         alert = await asyncio.to_thread(self._load_alert, ref_id)
         if alert is None:
             logger.warning("Alerta %s no encontrada (job %s); se omita", ref_id, job_id)
@@ -95,7 +145,7 @@ class AlertWorker(BaseWorker):
             return
 
         settings = await asyncio.to_thread(get_ai_settings)
-        language = settings.get("analysis_language") or "en"
+        language = await asyncio.to_thread(get_ui_language)
         provider_id = settings.get("selected_provider") or DEFAULT_AI_PROVIDER
 
         analysis, error_kind, error_msg = await self._analyze_with_retry(alert, language)
@@ -115,7 +165,59 @@ class AlertWorker(BaseWorker):
         else:
             await self._handle_ai_success(provider_id)
 
-        await self._dispatch(alert, analysis)
+        await self._dispatch(alert, analysis, language)
+
+    async def _run_loop(self):
+        """Polling de jobs + reconciliación periódica contra Alertmanager."""
+        while self._running:
+            try:
+                await self._process_pending_jobs()
+            except Exception as e:
+                logger.error("Error in worker %s: %s", self.__class__.__name__, e, exc_info=True)
+            try:
+                await self._maybe_enqueue_reconcile()
+            except Exception as e:
+                logger.warning("No se pudo encolar reconciliación de alertas: %s", e)
+            if self.notifier is not None:
+                await self.notifier.wait(timeout=self.interval)
+            else:
+                await asyncio.sleep(self.interval)
+
+    async def _maybe_enqueue_reconcile(self) -> None:
+        now = time.monotonic()
+        if now - self._last_reconcile_at < ALERTS_RECONCILE_INTERVAL_SECONDS:
+            return
+        self._last_reconcile_at = now
+        await asyncio.to_thread(self._enqueue_reconcile_job)
+
+    @staticmethod
+    def _enqueue_reconcile_job() -> Optional[str]:
+        conn = get_db_connection()
+        cursor = conn.cursor()
+        try:
+            cursor.execute(
+                """SELECT 1 FROM job_state
+                    WHERE type = %s AND status IN ('queued', 'running')
+                    LIMIT 1""",
+                (ALERTS_RECONCILE_JOB_TYPE,),
+            )
+            if cursor.fetchone():
+                conn.rollback()
+                return None
+            from .base import enqueue_job_tx
+
+            job_id = enqueue_job_tx(
+                cursor,
+                ALERTS_RECONCILE_JOB_TYPE,
+                ALERTS_RECONCILE_REF_ID,
+                payload={"source": "periodic"},
+                timeout_seconds=ALERTS_RECONCILE_TIMEOUT_SECONDS,
+            )
+            conn.commit()
+            return job_id
+        finally:
+            cursor.close()
+            conn.close()
 
     # --- Carga ---
 
@@ -259,11 +361,14 @@ class AlertWorker(BaseWorker):
 
     # --- Entrega ---
 
-    async def _dispatch(self, alert: Dict[str, Any], analysis: Dict[str, Any]) -> None:
+    async def _dispatch(
+        self, alert: Dict[str, Any], analysis: Dict[str, Any], language: str
+    ) -> None:
         tenant_id = alert.get("tenant_id")
         severity = (analysis.get("severity") or DEFAULT_ALERT_SEVERITY).upper()
         title = f"[{severity}] {alert.get('alertname') or 'Alerta'}"
-        body = self._build_body(alert, analysis)
+        body = self._build_body(alert, analysis, language)
+        html_body = alert_html(alert, analysis, language, title)
 
         recipients = await asyncio.to_thread(self._load_recipients, tenant_id)
         if recipients and not await asyncio.to_thread(is_email_configured):
@@ -287,7 +392,9 @@ class AlertWorker(BaseWorker):
 
         for email in recipients:
             try:
-                await send_email(email, title, body)
+                await send_email(
+                    email, title, body, html=html_body, language=language
+                )
             except EmailNotConfiguredError as exc:
                 logger.warning("SMTP sin configurar: %s", exc)
                 email_status = EMAIL_STATUS_NOT_CONFIGURED
@@ -330,19 +437,23 @@ class AlertWorker(BaseWorker):
         )
 
     @staticmethod
-    def _build_body(alert: Dict[str, Any], analysis: Dict[str, Any]) -> str:
+    def _build_body(
+        alert: Dict[str, Any], analysis: Dict[str, Any], language: str
+    ) -> str:
         lines: List[str] = []
         if analysis.get("summary"):
             lines.append(str(analysis["summary"]))
         if analysis.get("root_cause"):
-            lines.append(f"\nCausa raíz: {analysis['root_cause']}")
+            lines.append(f"\n{t('email.alert.root_cause', language)}: {analysis['root_cause']}")
         checks = analysis.get("checks") or []
         if checks:
-            lines.append("\nQué revisar:")
+            lines.append(f"\n{t('email.alert.checks', language)}:")
             lines.extend(f"  {i}. {c}" for i, c in enumerate(checks, start=1))
         if alert.get("generator_url"):
-            lines.append(f"\nFuente: {alert['generator_url']}")
-        return "\n".join(lines) or (alert.get("summary") or "Alerta sin detalle.")
+            lines.append(f"\n{t('email.alert.source', language)}: {alert['generator_url']}")
+        return "\n".join(lines) or (
+            alert.get("summary") or t("email.alert.no_detail", language)
+        )
 
     @staticmethod
     async def _dispatch_resolved(alert: Dict[str, Any]) -> None:
@@ -614,3 +725,151 @@ class AlertWorker(BaseWorker):
         finally:
             cursor.close()
             conn.close()
+
+    @staticmethod
+    def _fetch_alertmanager_active_alerts() -> Optional[List[Dict[str, Any]]]:
+        """Obtiene alertas activas de Alertmanager. Devuelve None si AM es inaccesible (fail-open)."""
+        try:
+            base_url = resolve_alertmanager_url().rstrip("/")
+            response = httpx.get(f"{base_url}/api/v2/alerts", timeout=10.0)
+            response.raise_for_status()
+            data = response.json()
+            if not isinstance(data, list):
+                logger.warning("Reconciliación alertas: respuesta AM no es lista")
+                return None
+            active: List[Dict[str, Any]] = []
+            for item in data:
+                if not isinstance(item, dict):
+                    continue
+                state = ((item.get("status") or {}).get("state") or "").lower()
+                if state == "resolved":
+                    continue
+                fingerprint = (item.get("fingerprint") or "").strip()
+                labels = item.get("labels") or {}
+                if not fingerprint:
+                    continue
+                active.append({
+                    "fingerprint": fingerprint,
+                    "tenant_id": str(labels.get("tenant_id") or "").strip() or None,
+                })
+            return active
+        except Exception as exc:
+            logger.warning("Reconciliación alertas: Alertmanager inaccesible, fail-open: %s", exc)
+            return None
+
+    @classmethod
+    def _reconcile_with_alertmanager(cls) -> Dict[str, Any]:
+        """Cierra alertas firing en DB que ya no están activas en Alertmanager."""
+        active_alerts = cls._fetch_alertmanager_active_alerts()
+        if active_alerts is None:
+            ALERTS_RECONCILE_TOTAL.labels(result="skipped").inc()
+            return {"status": "skipped", "reason": "alertmanager_unreachable"}
+
+        active_fingerprints = {a["fingerprint"] for a in active_alerts if a.get("fingerprint")}
+        active_pairs = {
+            (a["tenant_id"], a["fingerprint"])
+            for a in active_alerts
+            if a.get("fingerprint") and a.get("tenant_id")
+        }
+
+        conn = get_db_connection()
+        cursor = conn.cursor()
+        closed_ids: List[int] = []
+        try:
+            cursor.execute(
+                """SELECT id, tenant_id, fingerprint
+                   FROM alert_history
+                   WHERE status = 'firing' AND fingerprint IS NOT NULL AND fingerprint <> ''"""
+            )
+            rows = cursor.fetchall()
+            for alert_id, tenant_id, fingerprint in rows:
+                fp = (fingerprint or "").strip()
+                if not fp:
+                    continue
+                tenant_key = str(tenant_id) if tenant_id is not None else None
+                if tenant_key:
+                    still_active = (tenant_key, fp) in active_pairs
+                    if not still_active:
+                        am_tenants = {a["tenant_id"] for a in active_alerts if a.get("fingerprint") == fp}
+                        # Si AM reporta fingerprint sin tenant_id, no cerrar por ambigüedad.
+                        if None in am_tenants:
+                            still_active = True
+                else:
+                    still_active = fp in active_fingerprints
+                if still_active:
+                    continue
+
+                cursor.execute(
+                    """UPDATE alert_history
+                          SET status = 'resolved',
+                              ends_at = COALESCE(ends_at, NOW()),
+                              updated_at = NOW()
+                        WHERE id = %s AND status = 'firing'""",
+                    (alert_id,),
+                )
+                if cursor.rowcount == 1:
+                    closed_ids.append(int(alert_id))
+                    from .base import enqueue_job_tx
+
+                    enqueue_job_tx(
+                        cursor,
+                        ALERT_RESOLVED_JOB_TYPE,
+                        int(alert_id),
+                        payload={"tenant_id": tenant_id, "source": "reconcile"},
+                        timeout_seconds=300,
+                    )
+
+            conn.commit()
+        except Exception:
+            conn.rollback()
+            raise
+        finally:
+            cursor.close()
+            conn.close()
+
+        if closed_ids:
+            logger.info(
+                "Reconciliación alertas: cerradas %s firing huérfanas: %s",
+                len(closed_ids),
+                closed_ids[:20],
+            )
+        ALERTS_RECONCILE_TOTAL.labels(result="ok").inc()
+        ALERTS_RECONCILE_CLOSED.inc(len(closed_ids))
+        ALERTS_RECONCILE_LAST_SUCCESS.set(time.time())
+        ALERTS_RECONCILE_LAST_CLOSED.set(len(closed_ids))
+        return {
+            "status": "ok",
+            "active_alertmanager": len(active_alerts),
+            "closed": len(closed_ids),
+            "closed_ids": closed_ids[:50],
+        }
+
+
+def enqueue_alerts_reconcile(source: str = "manual") -> Optional[str]:
+    """Encola reconciliación alertas vs Alertmanager (deduplicada)."""
+    conn = get_db_connection()
+    cursor = conn.cursor()
+    try:
+        cursor.execute(
+            """SELECT 1 FROM job_state
+                WHERE type = %s AND status IN ('queued', 'running')
+                LIMIT 1""",
+            (ALERTS_RECONCILE_JOB_TYPE,),
+        )
+        if cursor.fetchone():
+            conn.rollback()
+            return None
+        from .base import enqueue_job_tx
+
+        job_id = enqueue_job_tx(
+            cursor,
+            ALERTS_RECONCILE_JOB_TYPE,
+            ALERTS_RECONCILE_REF_ID,
+            payload={"source": source},
+            timeout_seconds=ALERTS_RECONCILE_TIMEOUT_SECONDS,
+        )
+        conn.commit()
+        return job_id
+    finally:
+        cursor.close()
+        conn.close()

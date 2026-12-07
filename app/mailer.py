@@ -3,15 +3,20 @@ import logging
 import os
 import smtplib
 import ssl
+from email.mime.image import MIMEImage
 from email.mime.multipart import MIMEMultipart
 from email.mime.text import MIMEText
+from pathlib import Path
 from typing import Optional
 
 from .database import get_db_connection
+from .email_templates import LOGO_CID, plain_to_html
+from .i18n import get_ui_language
 
 logger = logging.getLogger("anomalia.mailer")
 
 MAIL_TIMEOUT_SECONDS = int(os.getenv("MAIL_TIMEOUT_SECONDS", "15"))
+LOGO_PATH = Path(__file__).resolve().parent.parent / "frontend" / "assets" / "images" / "logo-email.png"
 
 
 class EmailNotConfiguredError(RuntimeError):
@@ -49,12 +54,40 @@ def _get_smtp_config() -> dict:
         conn.close()
 
 
+def _build_message(
+    to_addr: str,
+    subject: str,
+    body: str,
+    config: dict,
+    html: Optional[str] = None,
+    language: str = "en",
+) -> MIMEMultipart:
+    msg = MIMEMultipart("related")
+    msg["From"] = config.get("from_addr", "") or config.get("username", "")
+    msg["To"] = to_addr
+    msg["Subject"] = subject
+
+    alternatives = MIMEMultipart("alternative")
+    alternatives.attach(MIMEText(body, "plain", "utf-8"))
+    alternatives.attach(MIMEText(html or plain_to_html(subject, body, language), "html", "utf-8"))
+    msg.attach(alternatives)
+
+    if LOGO_PATH.is_file():
+        logo = MIMEImage(LOGO_PATH.read_bytes(), _subtype="png")
+        logo.add_header("Content-ID", f"<{LOGO_CID}>")
+        logo.add_header("Content-Disposition", "inline", filename=LOGO_PATH.name)
+        msg.attach(logo)
+    return msg
+
+
 def _send_email_sync(
     to_addr: str,
     subject: str,
     body: str,
     config: dict,
     timeout: int,
+    html: Optional[str] = None,
+    language: str = "en",
 ) -> None:
     host = config.get("host", "")
     port = int(config.get("port") or 587)
@@ -68,11 +101,7 @@ def _send_email_sync(
             "SMTP no configurado: falta smtp_host en system_settings."
         )
 
-    msg = MIMEMultipart()
-    msg["From"] = from_addr
-    msg["To"] = to_addr
-    msg["Subject"] = subject
-    msg.attach(MIMEText(body, "plain", "utf-8"))
+    msg = _build_message(to_addr, subject, body, config, html, language)
 
     if use_tls:
         context = ssl.create_default_context()
@@ -95,12 +124,22 @@ async def send_email(
     subject: str,
     body: str,
     timeout: Optional[int] = None,
+    html: Optional[str] = None,
+    language: Optional[str] = None,
 ) -> dict:
     config = await asyncio.to_thread(_get_smtp_config)
     effective_timeout = timeout if timeout is not None else MAIL_TIMEOUT_SECONDS
+    effective_language = language or await asyncio.to_thread(get_ui_language)
     try:
         await asyncio.to_thread(
-            _send_email_sync, to_addr, subject, body, config, effective_timeout
+            _send_email_sync,
+            to_addr,
+            subject,
+            body,
+            config,
+            effective_timeout,
+            html,
+            effective_language,
         )
     except Exception:
         # WARNING para que sea visible en `docker logs` (raíz en WARNING); el

@@ -126,6 +126,10 @@ def _persist_alerts(alerts: List[Dict[str, Any]], status: str) -> List[Dict[str,
     resolución. Transacción corta; se ejecuta vía asyncio.to_thread para no
     congelar el event loop (spec 003 §1, spec 011 §4.2, spec 018).
 
+    Usa el estado por alerta (``alert["status"]``) y cae al estado grupal solo
+    como respaldo: Alertmanager puede incluir alertas resueltas en un grupo cuyo
+    estado agregado sigue siendo ``firing``.
+
     - ``firing``: upsert ``ON CONFLICT (tenant_id, fingerprint) WHERE status='firing'``
       (índice parcial): mantiene **una sola fila activa** por evento. Si la fila
       resuelta previa no colisiona con el índice, el re-disparo abre un **nuevo**
@@ -150,11 +154,14 @@ def _persist_alerts(alerts: List[Dict[str, Any]], status: str) -> List[Dict[str,
             generator_url = alert.get("generatorURL", "") or ""
             starts_at = _parse_ts(alert.get("startsAt"))
             ends_at = _parse_ts(alert.get("endsAt"))
+            alert_status = (alert.get("status") or status or "firing").strip().lower()
+            if alert_status not in {"firing", "resolved"}:
+                alert_status = "firing"
 
             alert_id: Optional[int] = None
             queued: Optional[str] = None
 
-            if status == "firing":
+            if alert_status == "firing":
                 if orphan_key:
                     _close_orphan_tenant_alerts(cursor, orphan_key, ends_at)
                     processed.append({
@@ -171,7 +178,7 @@ def _persist_alerts(alerts: List[Dict[str, Any]], status: str) -> List[Dict[str,
                             summary, description, labels, annotations, generator_url,
                             status, starts_at, ends_at, created_at, updated_at)
                        VALUES (%s, %s, %s, %s, 'label', %s, %s, %s, %s, %s,
-                               %s, %s, %s, NOW(), NOW())
+                               'firing', %s, %s, NOW(), NOW())
                        ON CONFLICT (tenant_id, fingerprint) WHERE status = 'firing'
                        DO UPDATE SET
                            alertname = EXCLUDED.alertname,
@@ -192,7 +199,7 @@ def _persist_alerts(alerts: List[Dict[str, Any]], status: str) -> List[Dict[str,
                     (
                         tenant_id, fingerprint, alertname, severity_label,
                         summary, description, Json(labels), Json(annotations),
-                        generator_url, status, starts_at, ends_at,
+                        generator_url, starts_at, ends_at,
                     ),
                 )
                 row = cursor.fetchone()
@@ -251,7 +258,7 @@ def _persist_alerts(alerts: List[Dict[str, Any]], status: str) -> List[Dict[str,
 
             processed.append({
                 "fingerprint": fingerprint,
-                "status": status,
+                "status": alert_status,
                 "alert_id": alert_id,
                 "tenant_id": tenant_id,
                 "queued": queued,

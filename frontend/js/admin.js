@@ -1039,20 +1039,9 @@ export const admin = {
             select.value = cfg.provider || 'anomalia_ollama';
             select.onchange = () => this._refreshAIPanel();
             this._refreshAIPanel();
-            this._populateAnalysisLanguages(cfg);
         } catch (err) {
             console.error(err);
         }
-    },
-
-    _populateAnalysisLanguages(cfg) {
-        const langSelect = document.getElementById('ai-analysis-language');
-        if (!langSelect) return;
-        const langs = cfg.analysis_languages || { en: 'English', es: 'Spanish' };
-        langSelect.innerHTML = Object.entries(langs)
-            .map(([value, label]) => `<option value="${value}">${label}</option>`)
-            .join('');
-        langSelect.value = cfg.analysis_language || 'en';
     },
 
     _refreshAIPanel() {
@@ -1108,11 +1097,9 @@ export const admin = {
         const zenKey = document.getElementById('ai-zen-api-key')?.value;
         const geminiKey = document.getElementById('ai-gemini-api-key')?.value;
         const geminiModel = document.getElementById('ai-gemini-model')?.value;
-        const analysisLanguage = document.getElementById('ai-analysis-language')?.value;
         if (zenKey) payload.zen_api_key = zenKey;
         if (geminiKey) payload.gemini_api_key = geminiKey;
         if (geminiModel) payload.gemini_model = geminiModel;
-        if (analysisLanguage) payload.analysis_language = analysisLanguage;
         try {
             await api.saveAIConfig(payload);
             ui.showNotice('Configuración de IA guardada correctamente.');
@@ -1337,6 +1324,14 @@ export const admin = {
     async loadSystemConfig() {
         try {
             const cfg = await api.getSystemConfig();
+            const langSelect = document.getElementById('ui-language-select');
+            if (langSelect) {
+                const languages = cfg.supported_languages || { en: 'English', es: 'Español' };
+                langSelect.innerHTML = Object.entries(languages)
+                    .map(([value, label]) => `<option value="${value}">${label}</option>`)
+                    .join('');
+                langSelect.value = cfg.ui_language || 'en';
+            }
             const hostEl = document.getElementById('smtp-host');
             if (hostEl) hostEl.value = cfg.smtp_host || '';
             const portEl = document.getElementById('smtp-port');
@@ -1381,6 +1376,18 @@ export const admin = {
             el.textContent = 'Credencial inválida';
         } else {
             el.textContent = `Credencial: ${cfg.service_account_client_email || 'ok'}`;
+        }
+    },
+
+    async saveLanguageConfig() {
+        const language = document.getElementById('ui-language-select')?.value;
+        if (!language) return;
+        try {
+            await api.saveLanguage(language);
+            ui.showNotice('Idioma guardado correctamente.');
+            window.location.reload();
+        } catch (e) {
+            ui.showNotice(e.message);
         }
     },
 

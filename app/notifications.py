@@ -9,6 +9,7 @@ import logging
 from typing import Optional
 
 from .database import get_db_connection
+from .i18n import get_ui_language, t
 from .mailer import send_email
 
 logger = logging.getLogger("anomalia.notifications")
@@ -110,21 +111,22 @@ async def notify_job_outcome(
     error_code: Optional[str] = None,
 ) -> None:
     """Notifica el desenlace de un job al usuario que lo inició (spec 017 §3)."""
+    language = get_ui_language()
     if status == "succeeded":
-        title = f"Trabajo completado: {job_type}"
-        body = f"El trabajo {job_type} (ref {ref_id}) finalizó correctamente."
+        title = t("job.done.title", language, job_type=job_type)
+        body = t("job.done.body", language, job_type=job_type, ref_id=ref_id)
         if job_type == "tenant_create":
-            body = f"El tenant {ref_id} se creó y provisionó correctamente."
+            body = t("job.tenant_created.body", language, ref_id=ref_id)
     else:
-        title = f"Trabajo fallido: {job_type}"
-        body = f"El trabajo {job_type} (ref {ref_id}) falló"
+        title = t("job.failed.title", language, job_type=job_type)
+        body = t("job.failed.body", language, job_type=job_type, ref_id=ref_id)
         if error_code:
             body += f" ({error_code})"
         body += "."
         if job_type == "backup_import":
-            body += " Se revirtió por completo la importación (base de datos e infraestructura)."
+            body += t("job.backup_import.rollback", language)
         elif job_type == "tenant_create":
-            body += " Se revirtió el alta del tenant."
+            body += t("job.tenant_create.rollback", language)
     if job_type == "backup_import":
         link = "/?tab=bkp"
     elif job_type == "tenant_create":

@@ -3,8 +3,12 @@ import { ui } from './ui.js';
 import { admin } from './admin.js';
 import { state } from './state.js';
 import { initNotifications } from './notifications.js';
+import { i18n, t } from './i18n.js';
+
+i18n.init();
 
 window.admin = admin;
+window.t = t;
 window.anomaliaNotice = (message, title = null, tone = null) => ui.showNotice(message, title, tone);
 
 // Deep-link ?tab=... : las notificaciones guardan link="/?tab=alerts" (spec 018),
@@ -311,6 +315,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     document.getElementById('btn-refresh-alerts')?.addEventListener('click', () => ui.renderAlerts());
 
     // Configuracion General y Backup (specs/014).
+    document.getElementById('btn-save-language')?.addEventListener('click', () => admin.saveLanguageConfig());
     document.getElementById('btn-save-smtp')?.addEventListener('click', () => admin.saveSmtpConfig());
     document.getElementById('btn-test-smtp')?.addEventListener('click', () => admin.testSmtpConfig());
     document.getElementById('btn-save-proxy')?.addEventListener('click', () => admin.saveProxyConfig());

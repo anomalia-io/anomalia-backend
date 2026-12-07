@@ -1245,6 +1245,14 @@ def list_jobs(
         conn.close()
 
 
+@router.post("/jobs/alerts-reconcile")
+def reconcile_alerts_job():
+    from ..workers.alerts_worker import enqueue_alerts_reconcile
+
+    job_id = enqueue_alerts_reconcile(source="manual")
+    return {"ok": True, "job_id": job_id, "queued": bool(job_id)}
+
+
 @router.get("/jobs/{job_id}")
 def get_job(job_id: str):
     conn = get_db_connection()

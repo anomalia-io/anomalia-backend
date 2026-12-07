@@ -63,6 +63,7 @@ a.inline{color:#7dd3fc;text-decoration:underline;text-underline-offset:3px}
 <nav class="border-b border-slate-700/40 bg-slate-950/40" aria-label="Documentación">
 <div class="mx-auto max-w-7xl px-4 py-2 flex gap-1 overflow-x-auto">
 <a class="nav-link" href="index.html"><i class="fa-solid fa-house" aria-hidden="true"></i>Inicio</a>
+<a class="nav-link" href="videos.html"><i class="fa-solid fa-clapperboard" aria-hidden="true"></i>Videos</a>
 <a class="nav-link" href="tenants-workflow.html"><i class="fa-solid fa-layer-group" aria-hidden="true"></i>Tenants</a>
 <a class="nav-link" href="iam-abm.html"><i class="fa-solid fa-users-gear" aria-hidden="true"></i>IAM y ABM</a>
 <a class="nav-link" href="tickets-workflow.html"><i class="fa-solid fa-ticket" aria-hidden="true"></i>Tickets UI</a>
@@ -86,6 +87,18 @@ a.inline{color:#7dd3fc;text-decoration:underline;text-underline-offset:3px}
 <div class="flex flex-wrap items-center gap-2 mb-3"><span class="badge badge-sky"><i class="fa-solid fa-server" aria-hidden="true"></i>Ansible</span><span class="badge badge-emerald">systemd</span><span class="badge badge-violet">Spec 013</span></div>
 <h1 class="text-2xl font-extrabold text-white mb-3">Administración de infraestructura</h1>
 <p class="text-sm text-slate-300">El inventario es la única fuente de topología. Cada unidad se despliega solo en los hosts de su grupo, con idempotencia estricta, auto-recuperación systemd y destroy que retira también las units derivadas por tenant.</p>
+</section>
+<section class="glass-card p-6">
+<h2 class="mb-3"><i class="fa-solid fa-clapperboard text-sky-400 mr-2" aria-hidden="true"></i>Video demostración</h2>
+<div class="grid md:grid-cols-2 gap-4">
+<figure class="rounded-xl overflow-hidden border border-slate-700/50 bg-slate-950/50">
+<video class="w-full aspect-video bg-black" controls preload="metadata" playsinline poster="../assets/videos/posters/infraestructura.jpg">
+<source src="../assets/videos/infraestructura.mp4" type="video/mp4">
+</video>
+<figcaption class="p-3 text-xs text-slate-400"><strong class="text-slate-200">Infraestructura</strong> · 1:34</figcaption>
+</figure>
+</div>
+<p class="text-xs text-slate-400 mt-3"><a class="inline" href="videos.html">Ver todos los videos</a></p>
 </section>
 <section class="glass-card p-6">
 <h2 class="mb-3"><i class="fa-solid fa-network-wired text-sky-400 mr-2" aria-hidden="true"></i>1. Grupos del inventario</h2>
@@ -184,5 +197,9 @@ worker por tenant:
 </div>
 </main>
 <footer class="py-6"><div class="mx-auto max-w-7xl px-4 flex flex-wrap justify-between gap-3"><span>Anomalía · Documentación operativa</span><span><a class="inline" href="index.html">Volver al inicio</a></span></div></footer>
+<script type="module">
+    import { i18n } from '../js/i18n.js';
+    i18n.init();
+</script>
 </body>
 </html>

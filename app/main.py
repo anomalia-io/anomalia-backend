@@ -26,6 +26,7 @@ from opentelemetry.instrumentation.fastapi import FastAPIInstrumentor
 from opentelemetry.sdk.resources import Resource
 
 from .database import init_db
+from .i18n import get_ui_language
 from .auth import hash_password, verify_any_user_token
 from .oidc import router as oidc_router
 from .ai_router import router as ai_router
@@ -57,10 +58,19 @@ async def lifespan(app: FastAPI):
     # usuarios activos. Idempotente (GET->POST/PUT) y tolerante a que Parses aún
     # no responda (reintentos internos + próximo login como respaldo).
     asyncio.create_task(_parses_provision_catchup())
-    yield
-    # Shutdown
-    if supervisor is not None:
-        await supervisor.stop()
+    # El token de servicio que Perses embebe en cada datasource vence por TTL
+    # (24h por default) y no se re-emite en el login. Sin este loop, un gateway
+    # con más de 24h de uptime deja todos los dashboards en 401 hasta reiniciar.
+    parses_refresh_task = asyncio.create_task(_parses_token_refresh_loop())
+    try:
+        yield
+    finally:
+        # Shutdown
+        parses_refresh_task.cancel()
+        with contextlib.suppress(asyncio.CancelledError):
+            await parses_refresh_task
+        if supervisor is not None:
+            await supervisor.stop()
 
 
 async def _parses_provision_catchup() -> None:
@@ -71,8 +81,8 @@ async def _parses_provision_catchup() -> None:
     gateway (anomalia_gw/anomalia_gw_tls) y es benigno por ser idempotente. Ademas
     retira los projects per-usuario del diseno anterior (spec 008).
     """
-    from .database import get_db_connection
     from .parses_provisioner import (
+        active_tenant_ids,
         provision_tenant_parses,
         delete_legacy_user_parses,
         delete_legacy_native_stack_dashboards,
@@ -80,17 +90,7 @@ async def _parses_provision_catchup() -> None:
 
     logger = logging.getLogger("anomalia")
 
-    def _collect_tenant_ids() -> list[int]:
-        conn = get_db_connection()
-        cursor = conn.cursor()
-        try:
-            cursor.execute("SELECT id FROM tenants WHERE status = 'active' ORDER BY id")
-            return [row[0] for row in cursor.fetchall()]
-        finally:
-            cursor.close()
-            conn.close()
-
-    tenant_ids = await asyncio.to_thread(_collect_tenant_ids)
+    tenant_ids = await asyncio.to_thread(active_tenant_ids)
 
     if tenant_ids:
         logger.info("Catch-up Parses: provisionando %d tenant(s)", len(tenant_ids))
@@ -111,6 +111,41 @@ async def _parses_provision_catchup() -> None:
         await asyncio.to_thread(delete_legacy_native_stack_dashboards)
     except Exception as exc:  # noqa: BLE001
         logger.warning("Catch-up Parses: limpieza de dashboards legacy falló: %s", exc)
+
+
+async def _parses_token_refresh_loop() -> None:
+    """Renueva periódicamente el token de servicio de los datasources de Parses.
+
+    Corre como tarea no bloqueante del lifespan. La primera pasada espera un
+    minuto para no competir con el catch-up de arranque y para recuperar el caso
+    en que Perses aún no estuviera listo durante el startup. Cada pasada solo
+    actualiza el header del token; si el datasource no existe, el provisioner
+    hace un provisioning completo de ese tenant.
+    """
+    from .parses_provisioner import (
+        PARSES_PROXY_TOKEN_REFRESH_SECONDS,
+        refresh_all_tenant_parses_tokens,
+    )
+
+    logger = logging.getLogger("anomalia")
+    interval = max(1, PARSES_PROXY_TOKEN_REFRESH_SECONDS)
+    await asyncio.sleep(min(60, interval))
+
+    while True:
+        try:
+            results = await asyncio.to_thread(refresh_all_tenant_parses_tokens)
+            refreshed = sum(1 for r in results if r.get("refreshed"))
+            fallbacks = sum(1 for r in results if r.get("fallback"))
+            if results:
+                logger.info(
+                    "Refresco token Parses: %d/%d renovados, %d con provisioning completo",
+                    refreshed, len(results), fallbacks,
+                )
+        except asyncio.CancelledError:
+            raise
+        except Exception as exc:  # noqa: BLE001 - el loop no debe morir por un fallo
+            logger.warning("Refresco token Parses falló: %s", exc)
+        await asyncio.sleep(interval)
 
 
 app = FastAPI(title="Backend ABM - Alert Management", lifespan=lifespan)
@@ -444,16 +479,16 @@ def healthcheck():
 
 @app.get("/", response_class=HTMLResponse)
 def serve_index(request: Request):
-    return templates.TemplateResponse(request, "index.html")
+    return templates.TemplateResponse(request, "index.html", {"ui_language": get_ui_language()})
 
 @app.get("/login", response_class=HTMLResponse)
 def serve_login(request: Request):
-    return templates.TemplateResponse(request, "login.html")
+    return templates.TemplateResponse(request, "login.html", {"ui_language": get_ui_language()})
 
 @app.get("/auth/callback", response_class=HTMLResponse)
 def serve_auth_callback(request: Request):
-    return templates.TemplateResponse(request, "auth_callback.html")
+    return templates.TemplateResponse(request, "auth_callback.html", {"ui_language": get_ui_language()})
 
 @app.get("/admin", response_class=HTMLResponse)
 def serve_admin(request: Request):
-    return templates.TemplateResponse(request, "admin.html")
+    return templates.TemplateResponse(request, "admin.html", {"ui_language": get_ui_language()})

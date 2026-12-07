@@ -63,6 +63,7 @@ a.inline{color:#7dd3fc;text-decoration:underline;text-underline-offset:3px}
 <nav class="border-b border-slate-700/40 bg-slate-950/40" aria-label="Documentación">
 <div class="mx-auto max-w-7xl px-4 py-2 flex gap-1 overflow-x-auto">
 <a class="nav-link" href="index.html"><i class="fa-solid fa-house" aria-hidden="true"></i>Inicio</a>
+<a class="nav-link" href="videos.html"><i class="fa-solid fa-clapperboard" aria-hidden="true"></i>Videos</a>
 <a class="nav-link" href="tenants-workflow.html"><i class="fa-solid fa-layer-group" aria-hidden="true"></i>Tenants</a>
 <a class="nav-link" href="iam-abm.html"><i class="fa-solid fa-users-gear" aria-hidden="true"></i>IAM y ABM</a>
 <a class="nav-link" href="tickets-workflow.html"><i class="fa-solid fa-ticket" aria-hidden="true"></i>Tickets UI</a>
@@ -87,6 +88,18 @@ a.inline{color:#7dd3fc;text-decoration:underline;text-underline-offset:3px}
 <h1 class="text-2xl font-extrabold text-white mb-3">Inicio rápido</h1>
 <p class="text-sm text-slate-300">Secuencia mínima para dejar operativo un tenant nuevo y abrir su primera consola. Los ejemplos usan marcadores: reemplazalos por valores de tu entorno y nunca pegues credenciales en tickets ni documentos.</p>
 <div class="warn mt-4">Antes de empezar confirmá que el despliegue de infra terminó, que los grupos del inventario tienen hosts y que el gateway HTTPS responde. La topología se toma del inventario, no de suposiciones.</div>
+</section>
+<section class="glass-card p-6">
+<h2 class="mb-3"><i class="fa-solid fa-clapperboard text-sky-400 mr-2" aria-hidden="true"></i>Video demostración</h2>
+<div class="grid md:grid-cols-2 gap-4">
+<figure class="rounded-xl overflow-hidden border border-slate-700/50 bg-slate-950/50">
+<video class="w-full aspect-video bg-black" controls preload="metadata" playsinline poster="../assets/videos/posters/app-movil.jpg">
+<source src="../assets/videos/app-movil.mp4" type="video/mp4">
+</video>
+<figcaption class="p-3 text-xs text-slate-400"><strong class="text-slate-200">App móvil</strong> · 3:34</figcaption>
+</figure>
+</div>
+<p class="text-xs text-slate-400 mt-3"><a class="inline" href="videos.html">Ver todos los videos</a></p>
 </section>
 <section class="glass-card p-6">
 <h2 class="mb-3"><i class="fa-solid fa-list-ol text-sky-400 mr-2" aria-hidden="true"></i>Secuencia operativa</h2>
@@ -154,5 +167,9 @@ curl -X POST &lt;gateway&gt;/api/v1/ui/ticket \
 </div>
 </main>
 <footer class="py-6"><div class="mx-auto max-w-7xl px-4 flex flex-wrap justify-between gap-3"><span>Anomalía · Documentación operativa</span><span><a class="inline" href="index.html">Volver al inicio</a></span></div></footer>
+<script type="module">
+    import { i18n } from '../js/i18n.js';
+    i18n.init();
+</script>
 </body>
 </html>

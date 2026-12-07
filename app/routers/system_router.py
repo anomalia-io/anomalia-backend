@@ -17,6 +17,7 @@ from pydantic import BaseModel, Field
 
 from ..auth import verify_admin_token
 from ..database import get_db_connection
+from ..i18n import SUPPORTED_LANGUAGES, get_ui_language, normalize_language, t
 from ..mailer import send_email
 from ..push import load_device_tokens, send_push_to_tokens, validate_service_account
 from ..workers.base import enqueue_job_tx
@@ -103,6 +104,10 @@ class ProxyConfigRequest(BaseModel):
     proxy_enabled: Optional[bool] = None
 
 
+class LanguageConfigRequest(BaseModel):
+    ui_language: str
+
+
 class PushConfigRequest(BaseModel):
     push_enabled: Optional[bool] = None
     fcm_project_id: Optional[str] = None
@@ -126,7 +131,7 @@ def _get_system_config() -> dict:
         cursor.execute(
             """
             SELECT smtp_host, smtp_port, smtp_username, smtp_password,
-                   smtp_use_tls, smtp_from, proxy_url, proxy_enabled
+                   smtp_use_tls, smtp_from, proxy_url, proxy_enabled, ui_language
             FROM system_settings ORDER BY id LIMIT 1;
             """
         )
@@ -142,6 +147,7 @@ def _get_system_config() -> dict:
             "smtp_from": row[5],
             "proxy_url": row[6],
             "proxy_enabled": row[7],
+            "ui_language": normalize_language(row[8]),
         }
     finally:
         cursor.close()
@@ -158,6 +164,8 @@ def _public_config(config: dict) -> dict:
         "smtp_from": config["smtp_from"],
         "proxy_url": config["proxy_url"],
         "proxy_enabled": config["proxy_enabled"],
+        "ui_language": config["ui_language"],
+        "supported_languages": SUPPORTED_LANGUAGES,
     }
 
 
@@ -165,6 +173,28 @@ def _public_config(config: dict) -> dict:
 def get_system_config():
     config = _get_system_config()
     return _public_config(config)
+
+
+@router.put("/language", dependencies=[Depends(verify_admin_token)])
+def update_language_config(payload: LanguageConfigRequest):
+    language = normalize_language(payload.ui_language)
+    if language != payload.ui_language.strip().lower():
+        raise HTTPException(status_code=400, detail="Unsupported language.")
+    conn = get_db_connection()
+    cursor = conn.cursor()
+    try:
+        cursor.execute(
+            "UPDATE system_settings SET ui_language = %s, updated_at = %s WHERE id = 1;",
+            (language, datetime.utcnow()),
+        )
+        conn.commit()
+    except Exception as e:
+        conn.rollback()
+        raise HTTPException(status_code=400, detail=f"Error saving language: {str(e)}")
+    finally:
+        cursor.close()
+        conn.close()
+    return _public_config(_get_system_config())
 
 
 @router.put("/smtp", dependencies=[Depends(verify_admin_token)])
@@ -214,10 +244,11 @@ async def test_smtp_config(payload: SmtpTestRequest):
     if not config["smtp_host"]:
         raise HTTPException(status_code=400, detail="SMTP no configurado: falta smtp_host.")
     try:
+        language = get_ui_language()
         result = await send_email(
             to_addr=payload.to,
-            subject="Anomalia - Prueba de SMTP",
-            body="Este es un email de prueba enviado desde el panel de administracion de Anomalia.",
+            subject=t("email.test.subject", language),
+            body=t("email.test.body", language),
         )
         return result
     except Exception as e:

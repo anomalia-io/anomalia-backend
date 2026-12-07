@@ -7,6 +7,12 @@ from typing import Any, Dict, List, Optional
 
 from .database import get_db_connection
 from .http_client import get_requests_proxies
+from .i18n import (
+    DEFAULT_LANGUAGE as DEFAULT_ANALYSIS_LANGUAGE,
+    PROMPT_LANGUAGES as ANALYSIS_LANGUAGES,
+    get_ui_language,
+    normalize_language,
+)
 
 ZEN_BASE_URL = "https://opencode.ai/zen/v1"
 GEMINI_API_BASE = "https://generativelanguage.googleapis.com/v1beta"
@@ -61,12 +67,6 @@ AI_STATE_QUOTA_EXHAUSTED = "quota_exhausted"
 # spec 018: escala de criticidad que asigna la IA (editable por alerts_manager).
 ALERT_SEVERITIES: List[str] = ["critical", "high", "medium", "low", "info"]
 DEFAULT_ALERT_SEVERITY = "info"
-
-# spec 018: idioma del análisis (configurable en el panel de Proveedor IA).
-# Mapa código -> nombre para el prompt. Default 'en' (el sitio pasará a inglés).
-ANALYSIS_LANGUAGES: Dict[str, str] = {"en": "English", "es": "Spanish"}
-DEFAULT_ANALYSIS_LANGUAGE = "en"
-
 
 class AIProviderError(Exception):
     """Error de comunicación o configuración del proveedor de IA.
@@ -130,7 +130,7 @@ def build_alert_prompt(alert_data: Dict[str, Any]) -> str:
     )
 
 
-def build_alert_analysis_prompt(alert_data: Dict[str, Any], language: str = DEFAULT_ANALYSIS_LANGUAGE) -> str:
+def build_alert_analysis_prompt(alert_data: Dict[str, Any], language: Optional[str] = None) -> str:
     """Prompt que exige a la IA una respuesta JSON estricta (spec 018).
 
     Contrato de salida:
@@ -145,7 +145,8 @@ def build_alert_analysis_prompt(alert_data: Dict[str, Any], language: str = DEFA
     annotations = alert_data.get("annotations", {}) or {}
     labels_formatted = "\n".join([f"  - {k}: {v}" for k, v in labels.items()])
     annotations_formatted = "\n".join([f"  - {k}: {v}" for k, v in annotations.items()])
-    lang_name = ANALYSIS_LANGUAGES.get((language or DEFAULT_ANALYSIS_LANGUAGE).lower(), "English")
+    lang = normalize_language(language) if language else get_ui_language()
+    lang_name = ANALYSIS_LANGUAGES.get(lang, "English")
     severities = ", ".join(ALERT_SEVERITIES)
     return (
         "Actúa como un SRE senior. Analiza la siguiente alerta de infraestructura y "
@@ -420,8 +421,7 @@ def get_ai_settings() -> Dict[str, Any]:
         cursor = conn.cursor()
         try:
             cursor.execute(
-                "SELECT selected_provider, zen_api_key, gemini_api_key, gemini_model, "
-                "analysis_language "
+                "SELECT selected_provider, zen_api_key, gemini_api_key, gemini_model "
                 "FROM ai_settings ORDER BY id LIMIT 1"
             )
             row = cursor.fetchone()
@@ -431,7 +431,6 @@ def get_ai_settings() -> Dict[str, Any]:
                     "zen_api_key": row[1] or "",
                     "gemini_api_key": row[2] or "",
                     "gemini_model": row[3] or DEFAULT_GEMINI_MODEL,
-                    "analysis_language": (row[4] or DEFAULT_ANALYSIS_LANGUAGE),
                 }
         finally:
             cursor.close()
@@ -443,7 +442,6 @@ def get_ai_settings() -> Dict[str, Any]:
         "zen_api_key": os.getenv("OPENCODE_API_KEY", ""),
         "gemini_api_key": os.getenv("GEMINI_API_KEY", ""),
         "gemini_model": DEFAULT_GEMINI_MODEL,
-        "analysis_language": DEFAULT_ANALYSIS_LANGUAGE,
     }
 
 

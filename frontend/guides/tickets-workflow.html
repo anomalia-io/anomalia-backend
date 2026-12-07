@@ -68,6 +68,7 @@ button.sim.alt:hover{background:rgba(139,92,246,.22)}
 <nav class="border-b border-slate-700/40 bg-slate-950/40" aria-label="Documentación">
 <div class="mx-auto max-w-7xl px-4 py-2 flex gap-1 overflow-x-auto">
 <a class="nav-link" href="index.html"><i class="fa-solid fa-house" aria-hidden="true"></i>Inicio</a>
+<a class="nav-link" href="videos.html"><i class="fa-solid fa-clapperboard" aria-hidden="true"></i>Videos</a>
 <a class="nav-link" href="tenants-workflow.html"><i class="fa-solid fa-layer-group" aria-hidden="true"></i>Tenants</a>
 <a class="nav-link" href="iam-abm.html"><i class="fa-solid fa-users-gear" aria-hidden="true"></i>IAM y ABM</a>
 <a class="nav-link" href="tickets-workflow.html" aria-current="page"><i class="fa-solid fa-ticket" aria-hidden="true"></i>Tickets UI</a>
@@ -320,6 +321,10 @@ document.getElementById('btn-reset').addEventListener('click', function () {
 
 renderSim();
 logSim('Listo: emití un ticket para comenzar');
+</script>
+<script type="module">
+    import { i18n } from '../js/i18n.js';
+    i18n.init();
 </script>
 </body>
 </html>

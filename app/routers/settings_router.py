@@ -6,6 +6,7 @@ from pydantic import BaseModel, Field
 
 from ..auth import verify_admin_token
 from ..database import get_db_connection
+from ..i18n import SUPPORTED_LANGUAGES, get_ui_language
 
 router = APIRouter(prefix="/api/v1/settings", tags=["Settings"])
 
@@ -106,6 +107,14 @@ def get_auth_settings():
         "auth_mode": mode,
         "oidc_enabled": settings["oidc_enabled"],
         "local_enabled": mode in ("local", "local_only", "hybrid"),
+    }
+
+
+@router.get("/language")
+def get_language_settings():
+    return {
+        "language": get_ui_language(),
+        "supported_languages": SUPPORTED_LANGUAGES,
     }
 
 

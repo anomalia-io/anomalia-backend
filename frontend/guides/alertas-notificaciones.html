@@ -63,6 +63,7 @@ a.inline{color:#7dd3fc;text-decoration:underline;text-underline-offset:3px}
 <nav class="border-b border-slate-700/40 bg-slate-950/40" aria-label="Documentación">
 <div class="mx-auto max-w-7xl px-4 py-2 flex gap-1 overflow-x-auto">
 <a class="nav-link" href="index.html"><i class="fa-solid fa-house" aria-hidden="true"></i>Inicio</a>
+<a class="nav-link" href="videos.html"><i class="fa-solid fa-clapperboard" aria-hidden="true"></i>Videos</a>
 <a class="nav-link" href="tenants-workflow.html"><i class="fa-solid fa-layer-group" aria-hidden="true"></i>Tenants</a>
 <a class="nav-link" href="iam-abm.html"><i class="fa-solid fa-users-gear" aria-hidden="true"></i>IAM y ABM</a>
 <a class="nav-link" href="tickets-workflow.html"><i class="fa-solid fa-ticket" aria-hidden="true"></i>Tickets UI</a>
@@ -86,6 +87,24 @@ a.inline{color:#7dd3fc;text-decoration:underline;text-underline-offset:3px}
 <div class="flex flex-wrap items-center gap-2 mb-3"><span class="badge badge-sky"><i class="fa-solid fa-bell" aria-hidden="true"></i>vmalert + Alertmanager</span><span class="badge badge-violet">AIOps</span><span class="badge badge-emerald">Specs 011 · 017 · 018</span></div>
 <h1 class="text-2xl font-extrabold text-white mb-3">Alertas y notificaciones</h1>
 <p class="text-sm text-slate-300">Cada tenant con alertas tiene su propia instancia vmalert. Alertmanager recibe, agrupa y entrega; el gateway enriquece con IA y persiste el historial. Las notificaciones in-app son el mecanismo genérico para avisar a los usuarios.</p>
+</section>
+<section class="glass-card p-6">
+<h2 class="mb-3"><i class="fa-solid fa-clapperboard text-sky-400 mr-2" aria-hidden="true"></i>Videos de esta guía</h2>
+<div class="grid md:grid-cols-2 gap-4">
+<figure class="rounded-xl overflow-hidden border border-slate-700/50 bg-slate-950/50">
+<video class="w-full aspect-video bg-black" controls preload="metadata" playsinline poster="../assets/videos/posters/configuracion-ia.jpg">
+<source src="../assets/videos/configuracion-ia.mp4" type="video/mp4">
+</video>
+<figcaption class="p-3 text-xs text-slate-400"><strong class="text-slate-200">Configuración de IA</strong> · 0:56</figcaption>
+</figure>
+<figure class="rounded-xl overflow-hidden border border-slate-700/50 bg-slate-950/50">
+<video class="w-full aspect-video bg-black" controls preload="metadata" playsinline poster="../assets/videos/posters/smtp-configuracion.jpg">
+<source src="../assets/videos/smtp-configuracion.mp4" type="video/mp4">
+</video>
+<figcaption class="p-3 text-xs text-slate-400"><strong class="text-slate-200">Configuración SMTP</strong> · 2:45</figcaption>
+</figure>
+</div>
+<p class="text-xs text-slate-400 mt-3"><a class="inline" href="videos.html">Ver todos los videos</a></p>
 </section>
 <section class="glass-card p-6">
 <h2 class="mb-3"><i class="fa-solid fa-bell text-sky-400 mr-2" aria-hidden="true"></i>1. vmalert por tenant</h2>
@@ -170,5 +189,9 @@ notify_user(user_id, type, title, body, job_id=None, link=None)
 </div>
 </main>
 <footer class="py-6"><div class="mx-auto max-w-7xl px-4 flex flex-wrap justify-between gap-3"><span>Anomalía · Documentación operativa</span><span><a class="inline" href="index.html">Volver al inicio</a></span></div></footer>
+<script type="module">
+    import { i18n } from '../js/i18n.js';
+    i18n.init();
+</script>
 </body>
 </html>

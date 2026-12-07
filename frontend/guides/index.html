@@ -69,6 +69,7 @@ a.inline{color:#7dd3fc;text-decoration:underline;text-underline-offset:3px}
 <nav class="border-b border-slate-700/40 bg-slate-950/40" aria-label="Documentación">
 <div class="mx-auto max-w-7xl px-4 py-2 flex gap-1 overflow-x-auto">
 <a class="nav-link" href="index.html" aria-current="page"><i class="fa-solid fa-house" aria-hidden="true"></i>Inicio</a>
+<a class="nav-link" href="videos.html"><i class="fa-solid fa-clapperboard" aria-hidden="true"></i>Videos</a>
 <a class="nav-link" href="tenants-workflow.html"><i class="fa-solid fa-layer-group" aria-hidden="true"></i>Tenants</a>
 <a class="nav-link" href="iam-abm.html"><i class="fa-solid fa-users-gear" aria-hidden="true"></i>IAM y ABM</a>
 <a class="nav-link" href="tickets-workflow.html"><i class="fa-solid fa-ticket" aria-hidden="true"></i>Tickets UI</a>
@@ -89,10 +90,19 @@ a.inline{color:#7dd3fc;text-decoration:underline;text-underline-offset:3px}
 <div class="grid lg:grid-cols-[minmax(0,1fr)_310px] gap-6">
 <article>
 <section class="glass-card p-6">
-<div class="flex flex-wrap items-center gap-2 mb-3"><span class="badge badge-sky"><i class="fa-solid fa-book" aria-hidden="true"></i>Documentación</span><span class="badge badge-violet">14 guías</span><span class="badge badge-emerald">Vigente</span></div>
+<div class="flex flex-wrap items-center gap-2 mb-3"><span class="badge badge-sky"><i class="fa-solid fa-book" aria-hidden="true"></i>Documentación</span><span class="badge badge-violet">14 guías</span><span class="badge badge-amber">11 videos</span><span class="badge badge-emerald">Vigente</span></div>
 <h1 class="text-2xl font-extrabold text-white mb-3">Guía operativa de Anomalía</h1>
 <p class="text-sm text-slate-300">Esta colección describe el comportamiento real del gateway Nginx + FastAPI, el ejecutor de jobs sobre PostgreSQL y el stack de observabilidad desplegado con Ansible. Cada guía es autocontenida y se puede abrir de forma directa.</p>
 <div class="note mt-4">Regla de oro: <strong>el inventario define la topología</strong> y <strong>la base define la autorización</strong>. Ningún widget, token o archivo local amplía privilegios por sí solo.</div>
+</section>
+<section class="glass-card p-6">
+<div class="flex flex-wrap items-center justify-between gap-3">
+<div>
+<h2 class="mb-1"><i class="fa-solid fa-clapperboard text-sky-400 mr-2" aria-hidden="true"></i>Videos de demostración</h2>
+<p class="text-xs text-slate-400">Once demos cortas del flujo completo, embebidas y con enlace a cada guía relacionada.</p>
+</div>
+<a class="inline-flex items-center gap-2 rounded-xl bg-sky-500/15 border border-sky-400/40 px-4 py-2 text-sm font-bold text-sky-200" href="videos.html"><i class="fa-solid fa-play" aria-hidden="true"></i>Ver los 11 videos</a>
+</div>
 </section>
 <section class="glass-card p-6">
 <h2 class="mb-4"><i class="fa-solid fa-compass text-sky-400 mr-2" aria-hidden="true"></i>Ruta de lectura recomendada</h2>
@@ -140,7 +150,8 @@ a.inline{color:#7dd3fc;text-decoration:underline;text-underline-offset:3px}
 <aside class="inspector space-y-5">
 <div class="glass-card p-5">
 <div class="flex items-center gap-2 mb-3"><i class="fa-solid fa-magnifying-glass text-sky-400" aria-hidden="true"></i><h2>Inspector</h2></div>
-<div class="kv"><span>Documentos</span><span>14</span></div>
+<div class="kv"><span>Documentos</span><span>15</span></div>
+<div class="kv"><span>Videos</span><span>11</span></div>
 <div class="kv"><span>API</span><span>/api/v1</span></div>
 <div class="kv"><span>Auth</span><span>JWT + perfiles</span></div>
 <div class="kv"><span>Jobs</span><span>job_state</span></div>
@@ -162,5 +173,9 @@ a.inline{color:#7dd3fc;text-decoration:underline;text-underline-offset:3px}
 </div>
 </main>
 <footer class="py-6"><div class="mx-auto max-w-7xl px-4 flex flex-wrap justify-between gap-3"><span>Anomalía · Documentación operativa</span><span><a class="inline" href="index.html">Volver al inicio</a></span></div></footer>
+<script type="module">
+    import { i18n } from '../js/i18n.js';
+    i18n.init();
+</script>
 </body>
 </html>

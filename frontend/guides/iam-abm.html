@@ -63,6 +63,7 @@ a.inline{color:#7dd3fc;text-decoration:underline;text-underline-offset:3px}
 <nav class="border-b border-slate-700/40 bg-slate-950/40" aria-label="Documentación">
 <div class="mx-auto max-w-7xl px-4 py-2 flex gap-1 overflow-x-auto">
 <a class="nav-link" href="index.html"><i class="fa-solid fa-house" aria-hidden="true"></i>Inicio</a>
+<a class="nav-link" href="videos.html"><i class="fa-solid fa-clapperboard" aria-hidden="true"></i>Videos</a>
 <a class="nav-link" href="tenants-workflow.html"><i class="fa-solid fa-layer-group" aria-hidden="true"></i>Tenants</a>
 <a class="nav-link" href="iam-abm.html" aria-current="page"><i class="fa-solid fa-users-gear" aria-hidden="true"></i>IAM y ABM</a>
 <a class="nav-link" href="tickets-workflow.html"><i class="fa-solid fa-ticket" aria-hidden="true"></i>Tickets UI</a>
@@ -87,6 +88,30 @@ a.inline{color:#7dd3fc;text-decoration:underline;text-underline-offset:3px}
 <h1 class="text-2xl font-extrabold text-white mb-3">Usuarios, roles y asignación de perfiles</h1>
 <p class="text-sm text-slate-300">La autorización se resuelve en tres capas: <strong>usuarios</strong> pertenecen a <strong>roles</strong>, los roles poseen <strong>perfiles</strong>, y los perfiles habilitan capacidades concretas. Los perfiles están predefinidos por el seed; se asignan a roles, no se crean ni se editan desde la UI. Los tenants se conceden por asignación directa o por roles.</p>
 <div class="warn mt-4"><strong>Corrección de conceptos:</strong> <em>perfil</em> no es sinónimo de <em>rol</em>. Un rol es una agrupación asignable a usuarios; un perfil es una capacidad fina verificada por los endpoints. Un mismo rol puede tener varios perfiles y un perfil puede estar en varios roles (tabla N:M <code>role_profiles</code>).</div>
+</section>
+<section class="glass-card p-6">
+<h2 class="mb-3"><i class="fa-solid fa-clapperboard text-sky-400 mr-2" aria-hidden="true"></i>Videos de esta guía</h2>
+<div class="grid md:grid-cols-2 gap-4">
+<figure class="rounded-xl overflow-hidden border border-slate-700/50 bg-slate-950/50">
+<video class="w-full aspect-video bg-black" controls preload="metadata" playsinline poster="../assets/videos/posters/alta-de-usuario.jpg">
+<source src="../assets/videos/alta-de-usuario.mp4" type="video/mp4">
+</video>
+<figcaption class="p-3 text-xs text-slate-400"><strong class="text-slate-200">Alta de usuario</strong> · 1:23</figcaption>
+</figure>
+<figure class="rounded-xl overflow-hidden border border-slate-700/50 bg-slate-950/50">
+<video class="w-full aspect-video bg-black" controls preload="metadata" playsinline poster="../assets/videos/posters/asignacion-de-roles.jpg">
+<source src="../assets/videos/asignacion-de-roles.mp4" type="video/mp4">
+</video>
+<figcaption class="p-3 text-xs text-slate-400"><strong class="text-slate-200">Asignación de roles</strong> · 1:39</figcaption>
+</figure>
+<figure class="rounded-xl overflow-hidden border border-slate-700/50 bg-slate-950/50">
+<video class="w-full aspect-video bg-black" controls preload="metadata" playsinline poster="../assets/videos/posters/workflow-solicitud-roles.jpg">
+<source src="../assets/videos/workflow-solicitud-roles.mp4" type="video/mp4">
+</video>
+<figcaption class="p-3 text-xs text-slate-400"><strong class="text-slate-200">Workflow de solicitud de roles</strong> · 2:48</figcaption>
+</figure>
+</div>
+<p class="text-xs text-slate-400 mt-3"><a class="inline" href="videos.html">Ver todos los videos</a></p>
 </section>
 <section class="glass-card p-6">
 <h2 class="mb-3"><i class="fa-solid fa-user-gear text-sky-400 mr-2" aria-hidden="true"></i>1. Corrección: Perfiles vs Roles</h2>
@@ -226,5 +251,9 @@ Correcto:
 </div>
 </main>
 <footer class="py-6"><div class="mx-auto max-w-7xl px-4 flex flex-wrap justify-between gap-3"><span>Anomalía · Documentación operativa</span><span><a class="inline" href="index.html">Volver al inicio</a></span></div></footer>
+<script type="module">
+    import { i18n } from '../js/i18n.js';
+    i18n.init();
+</script>
 </body>
 </html>

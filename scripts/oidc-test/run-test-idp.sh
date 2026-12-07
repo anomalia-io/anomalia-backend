@@ -2,12 +2,13 @@
 #
 # IdP OIDC de prueba para Anomalia (soluto/oidc-server-mock).
 #
-# Levanta un servidor OIDC mock en http://anomalia.local:8080 y permite
-# probar el flujo SSO (authorization_code + PKCE) con/ sin claims de roles/grupos.
+# Levanta un servidor OIDC mock y permite probar el flujo SSO
+# (authorization_code + PKCE) con/sin claims de roles/grupos.
 #
 # Requisitos: docker o podman. El stack Anomalia debe estar desplegado (Postgres).
-# Red: /etc/hosts debe contener '127.0.0.1 anomalia.local'. Dentro de los contenedores
-# anomalia.local apunta a host-gateway (extra_hosts definido en docker-compose.yml.j2).
+# Red: por defecto el issuer usa la IP LAN del host, alcanzable tanto desde el
+# navegador como desde el backend containerizado. 'anomalia.local' resuelve a
+# 127.0.0.1 dentro del backend, por eso no sirve como issuer del mock.
 #
 # Uso:
 #   scripts/oidc-test/run-test-idp.sh                # arranca (foreground)
@@ -20,9 +21,28 @@
 #
 set -euo pipefail
 
-PORT="${OIDC_TEST_PORT:-8080}"
-ISSUER="${OIDC_TEST_ISSUER:-http://anomalia.local:${PORT}}"
+log() { printf '\033[1;34m[oidc-test]\033[0m %s\n' "$*"; }
+die() { printf '\033[1;31m[oidc-test] error:\033[0m %s\n' "$*" >&2; exit 1; }
+
+detect_host_ip() {
+    local ip
+    if [[ -n "${OIDC_TEST_HOST_IP:-}" ]]; then
+        echo "$OIDC_TEST_HOST_IP"
+        return 0
+    fi
+    for ip in $(hostname -I 2>/dev/null || true); do
+        if [[ "$ip" =~ ^([0-9]{1,3}\.){3}[0-9]{1,3}$ && "$ip" != 127.* ]]; then
+            echo "$ip"
+            return 0
+        fi
+    done
+    echo ""
+}
+
 HOST_ALIAS="${OIDC_TEST_HOST_ALIAS:-anomalia.local}"
+HOST_IP="$(detect_host_ip)"
+PORT="${OIDC_TEST_PORT:-8080}"
+ISSUER="${OIDC_TEST_ISSUER:-http://${HOST_IP:-$HOST_ALIAS}:${PORT}}"
 CONTAINER_NAME="${OIDC_TEST_CONTAINER:-anomalia_oidc_mock}"
 IMAGE="${OIDC_TEST_IMAGE:-ghcr.io/soluto/oidc-server-mock:latest}"
 
@@ -59,9 +79,6 @@ WEB_REDIRECT_URI="${OIDC_TEST_WEB_REDIRECT_URI:-https://anomalia.local/api/v1/oi
 PROVIDER_NAME="${OIDC_TEST_PROVIDER_NAME:-Test OIDC Mock}"
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-
-log() { printf '\033[1;34m[oidc-test]\033[0m %s\n' "$*"; }
-die() { printf '\033[1;31m[oidc-test] error:\033[0m %s\n' "$*" >&2; exit 1; }
 
 detect_engine() {
     if command -v docker >/dev/null 2>&1; then echo docker
@@ -229,17 +246,22 @@ WHERE id = 1;
 SQL
 )"
 
-    local exists pid
-    exists=$("$engine" exec "$PG_CONTAINER" \
+    local pid
+    pid=$("$engine" exec "$PG_CONTAINER" \
         psql -U "$PG_USER" -d "$PG_DB" -tAc \
-        "SELECT 1 FROM oidc_providers WHERE issuer_url='${ISSUER}' AND client_id='${CLIENT_ID}' LIMIT 1;" 2>/dev/null | tr -d '[:space:]')
+        "SELECT id FROM oidc_providers
+         WHERE (issuer_url='${ISSUER}' AND client_id='${CLIENT_ID}') OR name='${PROVIDER_NAME}'
+         ORDER BY CASE WHEN issuer_url='${ISSUER}' AND client_id='${CLIENT_ID}' THEN 0 ELSE 1 END, id
+         LIMIT 1;" | tr -d '[:space:]')
 
-    if [[ "$exists" == "1" ]]; then
+    if [[ -n "$pid" ]]; then
         psql_exec "$engine" "$(cat <<SQL
 UPDATE oidc_providers
 SET
   name = '${PROVIDER_NAME}',
+  client_id = '${CLIENT_ID}',
   client_secret = '${CLIENT_SECRET}',
+  issuer_url = '${ISSUER}',
   redirect_uri = '${WEB_REDIRECT_URI}',
   is_active = true,
   discovery_url = '${ISSUER}/.well-known/openid-configuration',
@@ -247,12 +269,9 @@ SET
   client_auth_method = '${CLIENT_AUTH_METHOD_AFTER}',
   pkce_enabled = ${PKCE_ENABLED_AFTER},
   scopes = '${SCOPE_STRING}'
-WHERE issuer_url='${ISSUER}' AND client_id='${CLIENT_ID}';
+WHERE id = ${pid};
 SQL
 )"
-        pid=$("$engine" exec "$PG_CONTAINER" \
-            psql -U "$PG_USER" -d "$PG_DB" -tAc \
-            "SELECT id FROM oidc_providers WHERE issuer_url='${ISSUER}' AND client_id='${CLIENT_ID}';" 2>/dev/null | tr -d '[:space:]')
     else
         pid=$("$engine" exec "$PG_CONTAINER" \
             psql -U "$PG_USER" -d "$PG_DB" -v ON_ERROR_STOP=1 -tAc "$(cat <<SQL
@@ -270,7 +289,7 @@ VALUES (
 )
 RETURNING id;
 SQL
-)" 2>/dev/null | tr -d '[:space:]')
+)" | tr -d '[:space:]')
     fi
 
     [[ -n "$pid" ]] && psql_exec "$engine" "UPDATE system_settings SET default_oidc_provider_id=$pid, updated_at=NOW() WHERE id=1;" >/dev/null
@@ -298,7 +317,15 @@ main() {
                 TEST_PASSWORD="$2"; shift 2 ;;
             --port)
                 [[ $# -lt 2 ]] && die "--port requiere número"
-                PORT="$2"; ISSUER="http://anomalia.local:${PORT}"; shift 2 ;;
+                PORT="$2"; ISSUER="http://${HOST_IP:-$HOST_ALIAS}:${PORT}"; shift 2 ;;
+            --issuer-host)
+                [[ $# -lt 2 ]] && die "--issuer-host requiere ip|alias"
+                case "$2" in
+                    ip) HOST_IP="$(detect_host_ip)" ;;
+                    alias) HOST_IP="$HOST_ALIAS" ;;
+                    *) die "--issuer-host requiere ip|alias" ;;
+                esac
+                ISSUER="http://${HOST_IP:-$HOST_ALIAS}:${PORT}"; shift 2 ;;
             --issuer)
                 [[ $# -lt 2 ]] && die "--issuer requiere URL"
                 ISSUER="$2"; shift 2 ;;
@@ -337,7 +364,8 @@ Opciones:
   --user EMAIL               Usuario de prueba [def: test@anomalia.local]
   --password PASS            Contraseña [def: testpass]
   --port N                   Puerto host [def: 8080]
-  --issuer URL               Issuer (override) [def: http://anomalia.local:PORT]
+  --issuer-host ip|alias     Host del issuer: IP LAN del host o anomalia.local [def: ip]
+  --issuer URL               Issuer (override) [def: http://IP_LAN:PORT]
   --client-id ID             Client ID [def: anomalia-test]
   --client-secret SEC       Client Secret [def: anomalia-test-secret]
   --require-email-verified   true|false [def: true]
@@ -347,9 +375,10 @@ Opciones:
   --logs                     Sigue logs del mock
   -h, --help                 Ayuda
 
-Variables de entorno: OIDC_TEST_PORT, OIDC_TEST_ISSUER, OIDC_TEST_GROUPS,
-OIDC_TEST_NO_CLAIMS, OIDC_TEST_USER, OIDC_TEST_PASSWORD, OIDC_TEST_CONFIGURE,
-OIDC_TEST_REQUIRE_EMAIL_VERIFIED, OIDC_TEST_AUTH_MODE, OIDC_TEST_CLIENT_AUTH_METHOD.
+Variables de entorno: OIDC_TEST_PORT, OIDC_TEST_HOST_IP, OIDC_TEST_ISSUER,
+OIDC_TEST_GROUPS, OIDC_TEST_NO_CLAIMS, OIDC_TEST_USER, OIDC_TEST_PASSWORD,
+OIDC_TEST_CONFIGURE, OIDC_TEST_REQUIRE_EMAIL_VERIFIED, OIDC_TEST_AUTH_MODE,
+OIDC_TEST_CLIENT_AUTH_METHOD.
 USAGE
             exit 0 ;;
     esac

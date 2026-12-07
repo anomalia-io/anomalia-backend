@@ -34,7 +34,8 @@ def test_prompt_requests_json_and_language():
     assert "HighCPU" in prompt
 
 
-def test_prompt_defaults_to_english():
+def test_prompt_defaults_to_english(monkeypatch):
+    monkeypatch.setattr("app.ai_providers.get_ui_language", lambda: "en")
     prompt = build_alert_analysis_prompt(ALERT)
     assert "English" in prompt
 

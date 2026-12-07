@@ -51,3 +51,9 @@ configurables por variables de entorno y se exponen desde el role `backend`.
 > [!WARNING]
 > Si el usuario realiza una pregunta fuera del ámbito autorizado para el contexto activo, el modelo responde obligatoriamente con la frase canónica de fallback:
 > `"Solo puedo ayudarte con [tema permitido]."`
+
+---
+
+## Video demostración
+
+[Configuración de IA (0:56)](../frontend/assets/videos/configuracion-ia.mp4) · [Galería completa](../frontend/guides/videos.html) · [Guía de alertas y notificaciones](../frontend/guides/alertas-notificaciones.html)

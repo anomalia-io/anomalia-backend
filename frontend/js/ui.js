@@ -1,5 +1,6 @@
 import { api } from './api.js';
 import { state, pollJob } from './state.js';
+import { t } from './i18n.js';
 
 // Consolas de telemetría accesibles desde el panel principal.
 //
@@ -145,20 +146,21 @@ export const ui = {
     },
 
     showNotice(message, title = null, tone = null) {
-        const text = String(message ?? '');
+        const source = String(message ?? '');
+        const text = t(source);
         const inferred = tone || (
-            /(error|fall|no se pudo|inválid|rechaz)/i.test(text)
+            /(error|fall|no se pudo|inválid|rechaz)/i.test(source)
                 ? 'error'
-                : /(correct|guardad|enviad|importad|exportad|copiad)/i.test(text)
+                : /(correct|guardad|enviad|importad|exportad|copiad)/i.test(source)
                     ? 'success'
                     : 'info'
         );
         const modalTitle = document.getElementById('notice-title');
         const modalBody = document.getElementById('notice-body');
         if (!modalTitle || !modalBody) return;
-        modalTitle.textContent = title || (
+        modalTitle.textContent = t(title || (
             inferred === 'error' ? 'Error' : inferred === 'success' ? 'Listo' : 'Aviso'
-        );
+        ));
         modalTitle.className = `text-lg font-bold ${
             inferred === 'error'
                 ? 'text-red-400'

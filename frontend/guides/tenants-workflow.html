@@ -63,6 +63,7 @@ a.inline{color:#7dd3fc;text-decoration:underline;text-underline-offset:3px}
 <nav class="border-b border-slate-700/40 bg-slate-950/40" aria-label="Documentación">
 <div class="mx-auto max-w-7xl px-4 py-2 flex gap-1 overflow-x-auto">
 <a class="nav-link" href="index.html"><i class="fa-solid fa-house" aria-hidden="true"></i>Inicio</a>
+<a class="nav-link" href="videos.html"><i class="fa-solid fa-clapperboard" aria-hidden="true"></i>Videos</a>
 <a class="nav-link" href="tenants-workflow.html" aria-current="page"><i class="fa-solid fa-layer-group" aria-hidden="true"></i>Tenants</a>
 <a class="nav-link" href="iam-abm.html"><i class="fa-solid fa-users-gear" aria-hidden="true"></i>IAM y ABM</a>
 <a class="nav-link" href="tickets-workflow.html"><i class="fa-solid fa-ticket" aria-hidden="true"></i>Tickets UI</a>
@@ -87,6 +88,18 @@ a.inline{color:#7dd3fc;text-decoration:underline;text-underline-offset:3px}
 <h1 class="text-2xl font-extrabold text-white mb-3">Alta y ciclo de vida de un tenant</h1>
 <p class="text-sm text-slate-300">El alta es <strong>100% background</strong>, con el mismo patrón del import de backup: la request solo valida y persiste la intención, y un único job orquesta todas las fases. El endpoint responde de inmediato y el operador sigue el avance por sondeo, con reanudación tras recargar la página.</p>
 <div class="note mt-4">Permiso requerido: <code>tenants_manager</code>. La identidad del dueño del job se guarda en <code>job_state.created_by</code> para notificar el desenlace; los jobs internos de sistema llevan <code>created_by = NULL</code> y no notifican.</div>
+</section>
+<section class="glass-card p-6">
+<h2 class="mb-3"><i class="fa-solid fa-clapperboard text-sky-400 mr-2" aria-hidden="true"></i>Video demostración</h2>
+<div class="grid md:grid-cols-2 gap-4">
+<figure class="rounded-xl overflow-hidden border border-slate-700/50 bg-slate-950/50">
+<video class="w-full aspect-video bg-black" controls preload="metadata" playsinline poster="../assets/videos/posters/alta-tenant.jpg">
+<source src="../assets/videos/alta-tenant.mp4" type="video/mp4">
+</video>
+<figcaption class="p-3 text-xs text-slate-400"><strong class="text-slate-200">Alta de tenant</strong> · 4:35</figcaption>
+</figure>
+</div>
+<p class="text-xs text-slate-400 mt-3"><a class="inline" href="videos.html">Ver todos los videos</a></p>
 </section>
 <section class="glass-card p-6">
 <h2 class="mb-3"><i class="fa-solid fa-plug text-sky-400 mr-2" aria-hidden="true"></i>1. Contrato HTTP</h2>
@@ -261,5 +274,9 @@ done</pre>
 </div>
 </main>
 <footer class="py-6"><div class="mx-auto max-w-7xl px-4 flex flex-wrap justify-between gap-3"><span>Anomalía · Documentación operativa</span><span><a class="inline" href="index.html">Volver al inicio</a></span></div></footer>
+<script type="module">
+    import { i18n } from '../js/i18n.js';
+    i18n.init();
+</script>
 </body>
 </html>

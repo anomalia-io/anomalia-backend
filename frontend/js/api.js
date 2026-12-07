@@ -503,6 +503,27 @@ async saveTenantVmalertRules(tenantId, yamlText) {
         return await res.json();
     },
 
+    async getLanguageSettings() {
+        const res = await fetch('/api/v1/settings/language');
+        if (!res.ok) throw new Error('No se pudo obtener el idioma configurado');
+        return await res.json();
+    },
+
+    async saveLanguage(language) {
+        const token = this.getToken();
+        const res = await fetch('/api/v1/system/language', {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+            body: JSON.stringify({ ui_language: language })
+        });
+        if (!res.ok) {
+            let detail = '';
+            try { detail = (await res.json()).detail || ''; } catch (_) { /* sin cuerpo */ }
+            throw new Error(detail || 'No se pudo guardar el idioma');
+        }
+        return await res.json();
+    },
+
     async getAuthSettings() {
         const res = await fetch('/api/v1/settings/auth');
         if (!res.ok) throw new Error('No se pudo obtener la configuración de autenticación');

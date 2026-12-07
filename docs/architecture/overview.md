@@ -25,8 +25,11 @@ memoria) — y, **solo para el tenant interno METRICS**, los dashboards de infra
 **migrados de Grafana** a Perses. Un tenant **nuevo** (`is_internal=FALSE`) arranca con su
 project pero **sin dashboards**: no hereda los dashboards default del stack. La página
 `/explore` queda habilitada con el selector nativo de perfiles de Pyroscope. Los
-datasources se sirven vía el proxy HTTP de Perses hacia el gateway con token de vida
-corta. Detalle en `specs/008-parses-datasources-and-tenant-scoping.md`.
+datasources se sirven vía el proxy HTTP de Perses hacia el gateway con un token de
+servicio (24 h por defecto) que el backend **renueva automáticamente** cada TTL/4
+(6 h por defecto) y al arrancar, sin depender del login. Si Perses perdió el
+datasource, el refresco cae a un provisioning completo de ese tenant. Detalle en
+`specs/008-parses-datasources-and-tenant-scoping.md`.
 
 Los dashboards se editan desde la propia consola: **Edit** → editor de panel con
 **preview de queries en vivo** (pestaña *Query*, con ~10-15 s de carga de plugins hasta

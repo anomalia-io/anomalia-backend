@@ -691,6 +691,11 @@ class TenantWorker(BaseWorker):
 
         self._write_steps(job_id, steps, pct=100, phase="done")
         delete_import_state(job_id)
+        try:
+            from .alerts_worker import enqueue_alerts_reconcile
+            enqueue_alerts_reconcile(source="backup_import")
+        except Exception as exc:  # noqa: BLE001
+            logger.warning("No se pudo encolar reconciliación de alertas post-import: %s", exc)
 
     def _rollback_backup_import(self, job_id: str, payload: dict, error: Exception) -> None:
         """Revierte el import: infraestructura remota de tenants nuevos + BD.

@@ -3,6 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <script>window.ANOMALIA_UI_LANGUAGE = "{{ ui_language }}";</script>
     <link rel="icon" href="assets/icons/favicon.ico?v=2" type="image/x-icon">
     <link rel="shortcut icon" href="assets/icons/favicon.ico?v=2" type="image/x-icon">
     <title>Anomalía - Iniciar Sesión</title>
@@ -202,6 +203,10 @@
                 }
             });
         })();
+    </script>
+    <script type="module">
+        import { i18n } from './js/i18n.js';
+        i18n.init();
     </script>
 </body>
 </html>
