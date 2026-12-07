@@ -56,4 +56,4 @@ configurables por variables de entorno y se exponen desde el role `backend`.
 
 ## Video demostración
 
-[Configuración de IA (0:56)](../frontend/assets/videos/configuracion-ia.mp4) · [Galería completa](../frontend/guides/videos.html) · [Guía de alertas y notificaciones](../frontend/guides/alertas-notificaciones.html)
+[Configuración de IA (0:56)](https://anomalia-io.github.io/anomalia-backend/guides/videos.html#configuracion-ia) · [Galería completa](https://anomalia-io.github.io/anomalia-backend/guides/videos.html) · [Guía de alertas y notificaciones](https://anomalia-io.github.io/anomalia-backend/guides/alertas-notificaciones.html)

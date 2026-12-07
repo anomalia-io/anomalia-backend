@@ -25,6 +25,10 @@ key.properties
 *.sar
 *.prof
 
+# Sitio de documentación (GitHub Pages)
+.pages-build/
+_site/
+
 # Caché de migración Grafana -> Perses (se regenera al provisionar)
 dashboards/migrated/
 

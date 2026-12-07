@@ -12,30 +12,40 @@ No necesitas clonar este repo ni correr el backend a mano: el stack completo se 
 soportada para producción; allí se gestionan Nginx, TLS, firewall, PostgreSQL, vmagent y el resto
 del ecosistema.
 
+## Documentación publicada
+
+La documentación navegable está publicada en GitHub Pages:
+
+- [Portada](https://anomalia-io.github.io/anomalia-backend/)
+- [Guía operativa](https://anomalia-io.github.io/anomalia-backend/guides/)
+- [Referencia técnica](https://anomalia-io.github.io/anomalia-backend/reference/)
+- [Videos de demostración](https://anomalia-io.github.io/anomalia-backend/guides/videos.html)
+
 ## 🎬 Videos de demostración
 
-Once demos cortas del flujo completo. La galería interactiva con los videos embebidos está en
-[`frontend/guides/videos.html`](frontend/guides/videos.html) (en la instancia desplegada,
-`/guides/videos.html`); el catálogo con duraciones y guías relacionadas está en
+Once demos cortas del flujo completo. La galería reproducible con los videos embebidos está en
+[GitHub Pages](https://anomalia-io.github.io/anomalia-backend/guides/videos.html) y en la instancia
+desplegada, `/guides/videos.html`. El catálogo con duraciones y guías relacionadas está en
 [`docs/demo-videos.md`](docs/demo-videos.md).
 
 | Demo | Duración | Guía | Video |
 |---|---|---|---|
-| [![Alta de tenant](frontend/assets/videos/posters/alta-tenant.jpg)](frontend/assets/videos/alta-tenant.mp4) | 4:35 | [Tenants](frontend/guides/tenants-workflow.html) | [alta-tenant.mp4](frontend/assets/videos/alta-tenant.mp4) |
-| [![Alta de usuario](frontend/assets/videos/posters/alta-de-usuario.jpg)](frontend/assets/videos/alta-de-usuario.mp4) | 1:23 | [IAM y ABM](frontend/guides/iam-abm.html) | [alta-de-usuario.mp4](frontend/assets/videos/alta-de-usuario.mp4) |
-| [![Asignación de roles](frontend/assets/videos/posters/asignacion-de-roles.jpg)](frontend/assets/videos/asignacion-de-roles.mp4) | 1:39 | [IAM y ABM](frontend/guides/iam-abm.html) | [asignacion-de-roles.mp4](frontend/assets/videos/asignacion-de-roles.mp4) |
-| [![Workflow de solicitud de roles](frontend/assets/videos/posters/workflow-solicitud-roles.jpg)](frontend/assets/videos/workflow-solicitud-roles.mp4) | 2:48 | [IAM y ABM](frontend/guides/iam-abm.html) | [workflow-solicitud-roles.mp4](frontend/assets/videos/workflow-solicitud-roles.mp4) |
-| [![App móvil](frontend/assets/videos/posters/app-movil.jpg)](frontend/assets/videos/app-movil.mp4) | 3:34 | [Inicio rápido](frontend/guides/inicio-rapido.html) | [app-movil.mp4](frontend/assets/videos/app-movil.mp4) |
-| [![Login SSO](frontend/assets/videos/posters/login-sso.jpg)](frontend/assets/videos/login-sso.mp4) | 1:36 | [SSO / OIDC](frontend/guides/sso-oidc.html) | [login-sso.mp4](frontend/assets/videos/login-sso.mp4) |
-| [![Configuración de IA](frontend/assets/videos/posters/configuracion-ia.jpg)](frontend/assets/videos/configuracion-ia.mp4) | 0:56 | [Alertas](frontend/guides/alertas-notificaciones.html) · [AIOps](docs/aiops-and-chat.md) | [configuracion-ia.mp4](frontend/assets/videos/configuracion-ia.mp4) |
-| [![Configuración SMTP](frontend/assets/videos/posters/smtp-configuracion.jpg)](frontend/assets/videos/smtp-configuracion.mp4) | 2:45 | [Alertas](frontend/guides/alertas-notificaciones.html) | [smtp-configuracion.mp4](frontend/assets/videos/smtp-configuracion.mp4) |
-| [![Auditoría de dashboards](frontend/assets/videos/posters/auditoria-dashboards.jpg)](frontend/assets/videos/auditoria-dashboards.mp4) | 3:32 | [Dashboards](frontend/guides/dashboards-parses.html) | [auditoria-dashboards.mp4](frontend/assets/videos/auditoria-dashboards.mp4) |
-| [![Import/export de backup](frontend/assets/videos/posters/import-export-backup.jpg)](frontend/assets/videos/import-export-backup.mp4) | 3:45 | [Backup e import](frontend/guides/backup-importacion.html) | [import-export-backup.mp4](frontend/assets/videos/import-export-backup.mp4) |
-| [![Infraestructura](frontend/assets/videos/posters/infraestructura.jpg)](frontend/assets/videos/infraestructura.mp4) | 1:34 | [Infraestructura](frontend/guides/administracion-infraestructura.html) | [infraestructura.mp4](frontend/assets/videos/infraestructura.mp4) |
+| [![Alta de tenant](frontend/assets/videos/posters/alta-tenant.jpg)](https://anomalia-io.github.io/anomalia-backend/guides/videos.html#alta-tenant) | 4:35 | [Tenants](https://anomalia-io.github.io/anomalia-backend/guides/tenants-workflow.html) | [alta-tenant.mp4](https://anomalia-io.github.io/anomalia-backend/assets/videos/alta-tenant.mp4) |
+| [![Alta de usuario](frontend/assets/videos/posters/alta-de-usuario.jpg)](https://anomalia-io.github.io/anomalia-backend/guides/videos.html#alta-de-usuario) | 1:23 | [IAM y ABM](https://anomalia-io.github.io/anomalia-backend/guides/iam-abm.html) | [alta-de-usuario.mp4](https://anomalia-io.github.io/anomalia-backend/assets/videos/alta-de-usuario.mp4) |
+| [![Asignación de roles](frontend/assets/videos/posters/asignacion-de-roles.jpg)](https://anomalia-io.github.io/anomalia-backend/guides/videos.html#asignacion-de-roles) | 1:39 | [IAM y ABM](https://anomalia-io.github.io/anomalia-backend/guides/iam-abm.html) | [asignacion-de-roles.mp4](https://anomalia-io.github.io/anomalia-backend/assets/videos/asignacion-de-roles.mp4) |
+| [![Workflow de solicitud de roles](frontend/assets/videos/posters/workflow-solicitud-roles.jpg)](https://anomalia-io.github.io/anomalia-backend/guides/videos.html#workflow-solicitud-roles) | 2:48 | [IAM y ABM](https://anomalia-io.github.io/anomalia-backend/guides/iam-abm.html) | [workflow-solicitud-roles.mp4](https://anomalia-io.github.io/anomalia-backend/assets/videos/workflow-solicitud-roles.mp4) |
+| [![App móvil](frontend/assets/videos/posters/app-movil.jpg)](https://anomalia-io.github.io/anomalia-backend/guides/videos.html#app-movil) | 3:34 | [Inicio rápido](https://anomalia-io.github.io/anomalia-backend/guides/inicio-rapido.html) | [app-movil.mp4](https://anomalia-io.github.io/anomalia-backend/assets/videos/app-movil.mp4) |
+| [![Login SSO](frontend/assets/videos/posters/login-sso.jpg)](https://anomalia-io.github.io/anomalia-backend/guides/videos.html#login-sso) | 1:36 | [SSO / OIDC](https://anomalia-io.github.io/anomalia-backend/guides/sso-oidc.html) | [login-sso.mp4](https://anomalia-io.github.io/anomalia-backend/assets/videos/login-sso.mp4) |
+| [![Configuración de IA](frontend/assets/videos/posters/configuracion-ia.jpg)](https://anomalia-io.github.io/anomalia-backend/guides/videos.html#configuracion-ia) | 0:56 | [Alertas](https://anomalia-io.github.io/anomalia-backend/guides/alertas-notificaciones.html) · [AIOps](https://anomalia-io.github.io/anomalia-backend/reference/aiops-and-chat.html) | [configuracion-ia.mp4](https://anomalia-io.github.io/anomalia-backend/assets/videos/configuracion-ia.mp4) |
+| [![Configuración SMTP](frontend/assets/videos/posters/smtp-configuracion.jpg)](https://anomalia-io.github.io/anomalia-backend/guides/videos.html#smtp-configuracion) | 2:45 | [Alertas](https://anomalia-io.github.io/anomalia-backend/guides/alertas-notificaciones.html) | [smtp-configuracion.mp4](https://anomalia-io.github.io/anomalia-backend/assets/videos/smtp-configuracion.mp4) |
+| [![Auditoría de dashboards](frontend/assets/videos/posters/auditoria-dashboards.jpg)](https://anomalia-io.github.io/anomalia-backend/guides/videos.html#auditoria-dashboards) | 3:32 | [Dashboards](https://anomalia-io.github.io/anomalia-backend/guides/dashboards-parses.html) | [auditoria-dashboards.mp4](https://anomalia-io.github.io/anomalia-backend/assets/videos/auditoria-dashboards.mp4) |
+| [![Import/export de backup](frontend/assets/videos/posters/import-export-backup.jpg)](https://anomalia-io.github.io/anomalia-backend/guides/videos.html#import-export-backup) | 3:45 | [Backup e import](https://anomalia-io.github.io/anomalia-backend/guides/backup-importacion.html) | [import-export-backup.mp4](https://anomalia-io.github.io/anomalia-backend/assets/videos/import-export-backup.mp4) |
+| [![Infraestructura](frontend/assets/videos/posters/infraestructura.jpg)](https://anomalia-io.github.io/anomalia-backend/guides/videos.html#infraestructura) | 1:34 | [Infraestructura](https://anomalia-io.github.io/anomalia-backend/guides/administracion-infraestructura.html) | [infraestructura.mp4](https://anomalia-io.github.io/anomalia-backend/assets/videos/infraestructura.mp4) |
 
-> En GitHub, las miniaturas abren el visor del repositorio y la galería HTML reproduce los videos
-> embebidos. Para embeds inline directamente en este README se necesitan URLs de
-> `user-attachments`; el mapeo y los archivos ya están listos.
+> Las miniaturas abren la galería publicada en GitHub Pages, donde los videos se reproducen con
+> HTML5. El visor de MP4 del repositorio de GitHub no reproduce estos archivos: solo ofrece
+> `Raw`/`Download`. La galería también está disponible en la instancia desplegada, en
+> `/guides/videos.html`.
 
 ## Desarrollo local
 
@@ -66,6 +76,18 @@ No existe un perfil `alertmanager`: el perfil canónico para reglas vmalert y Al
 `alerts_manager`. Las operaciones por tenant exigen **perfil y acceso a ese tenant**
 (`user_tenants ∪ role_tenants`); el rol `alerts_manager` recibe asignaciones de tenants
 explícitamente.
+
+### Documentación
+
+La referencia técnica se genera con MkDocs Material y se publica en GitHub Pages:
+
+```bash
+pip install -r requirements-docs.txt
+bash scripts/build_pages.sh
+```
+
+El sitio combinado queda en `_site/` (portada, guías operativas, videos y referencia técnica).
+El workflow [`.github/workflows/pages.yml`](.github/workflows/pages.yml) lo publica desde `main`.
 
 ### Endpoints principales
 

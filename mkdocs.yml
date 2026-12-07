@@ -1,0 +1,65 @@
+site_name: Anomalía · Documentación
+site_description: Guía operativa y referencia técnica de Anomalía.
+site_url: https://anomalia-io.github.io/anomalia-backend/reference/
+repo_url: https://github.com/anomalia-io/anomalia-backend
+repo_name: anomalia-io/anomalia-backend
+edit_uri: ""
+docs_dir: .pages-build/reference
+site_dir: _site/reference
+use_directory_urls: false
+
+theme:
+  name: material
+  language: es
+  palette:
+    - scheme: slate
+      primary: cyan
+      accent: deep purple
+      toggle:
+        icon: material/weather-sunny
+        name: Cambiar a tema claro
+    - scheme: default
+      primary: cyan
+      accent: deep purple
+      toggle:
+        icon: material/weather-night
+        name: Cambiar a tema oscuro
+  features:
+    - navigation.sections
+    - navigation.top
+    - search.suggest
+    - search.highlight
+    - content.code.copy
+
+markdown_extensions:
+  - admonition
+  - attr_list
+  - md_in_html
+  - tables
+  - toc:
+      permalink: true
+  - pymdownx.details
+  - pymdownx.highlight:
+      anchor_linenums: true
+  - pymdownx.superfences
+  - pymdownx.tabbed:
+      alternate_style: true
+  - pymdownx.tasklist:
+      custom_checkbox: true
+
+hooks:
+  - scripts/mkdocs_hooks.py
+
+nav:
+  - Portada: https://anomalia-io.github.io/anomalia-backend/
+  - Inicio: index.md
+  - Referencia:
+      - API backend: api-reference.md
+      - Arquitectura general: architecture/overview.md
+      - Tenants internos: architecture/internal-tenants.md
+  - AIOps:
+      - Pipeline y asistente: aiops-and-chat.md
+      - Procesamiento de alertas: aiops/alert-processing.md
+  - Videos: demo-videos.md
+  - Guía operativa: https://anomalia-io.github.io/anomalia-backend/guides/index.html
+  - Galería de videos: https://anomalia-io.github.io/anomalia-backend/guides/videos.html
