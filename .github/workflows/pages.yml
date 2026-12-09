@@ -41,7 +41,7 @@ jobs:
         run: pip install -r requirements-docs.txt
       - name: Build documentation site
         run: bash scripts/build_pages.sh
-      - uses: actions/configure-pages@v5
+      - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site
