@@ -12,6 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Asignación remota del puerto vmalert por tenant mediante `allocate-vmalert-port.yml`; el worker conserva el puerto devuelto por Ansible y solo corrige valores inválidos u ocupados.
 - Detalle de alertas en `modal-alert-detail` y diálogos in-app con `modal-confirm` / `modal-prompt` en lugar de `confirm()` / `prompt()` del navegador.
 - Logo web versionado (`logo.png`, con copia de respaldo `logo_bkp.png`).
+- `GET /api/v1/settings/mobile-ca` y deep link QR con `ca_url`/`ca_sha256` para que la app móvil importe la CA pública del gateway (`self_signed` o `provided` con `--ca`).
 
 ### Changed
 - El webhook de Alertmanager resuelve el tenant por precedencia `tenant_id` → `exported_tenant_slug` → `tenant_slug` → `org_id` / `org_id_upper` y cierra las filas `firing` huérfanas por labels en lugar de insertar una alerta sin tenant.

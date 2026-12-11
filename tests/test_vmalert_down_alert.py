@@ -1,4 +1,5 @@
 import asyncio
+import os
 from contextlib import contextmanager
 from pathlib import Path
 
@@ -389,19 +390,31 @@ def test_redeploy_uses_single_silence_window(monkeypatch):
     ]
 
 
+INFRA_DIR = Path(
+    os.environ.get("ANOMALIA_INFRA_DIR")
+    or Path(__file__).resolve().parents[2] / "anomalia-infra"
+)
+VMAGENT_TEMPLATE = INFRA_DIR / "roles/vmagent/templates/vmagent.yaml.j2"
+INSTALL_BINARIES = INFRA_DIR / "install-binaries.yml"
+
+
+@pytest.mark.skipif(
+    not VMAGENT_TEMPLATE.exists(),
+    reason="anomalia-infra no está disponible; definí ANOMALIA_INFRA_DIR",
+)
 def test_vmagent_template_publishes_tenant_label():
-    template = Path(
-        "/home/joel/git/anomalia/anomalia-infra/roles/vmagent/templates/vmagent.yaml.j2"
-    ).read_text(encoding="utf-8")
+    template = VMAGENT_TEMPLATE.read_text(encoding="utf-8")
 
     assert "target_label: tenant" in template
     assert "replacement: '{{ vi.tenant_slug | default(\"\") }}'" in template
 
 
+@pytest.mark.skipif(
+    not INSTALL_BINARIES.exists(),
+    reason="anomalia-infra no está disponible; definí ANOMALIA_INFRA_DIR",
+)
 def test_install_binaries_restarts_all_per_tenant_vmalert_units():
-    playbook = Path(
-        "/home/joel/git/anomalia/anomalia-infra/install-binaries.yml"
-    ).read_text(encoding="utf-8")
+    playbook = INSTALL_BINARIES.read_text(encoding="utf-8")
 
     assert "Descubrir unidades vmalert por tenant en el nodo" in playbook
     assert "Reiniciar unidades vmalert por tenant al actualizar el binario" in playbook
