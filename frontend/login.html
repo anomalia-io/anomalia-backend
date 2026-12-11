@@ -164,7 +164,24 @@
             const copyBtn = document.getElementById('copyMobileUrl');
             const qrEl = document.getElementById('mobileQr');
             const baseUrl = window.location.origin;
-            const mobileConfigUrl = 'anomalia://config?base_url=' + encodeURIComponent(baseUrl);
+            let mobileConfigUrl = 'anomalia://config?base_url=' + encodeURIComponent(baseUrl);
+            const renderQr = (text) => {
+                if (!qrEl || typeof QRCode === 'undefined') return;
+                qrEl.innerHTML = '';
+                try {
+                    new QRCode(qrEl, {
+                        text,
+                        width: 180,
+                        height: 180,
+                        colorDark: '#000000',
+                        colorLight: '#ffffff',
+                        correctLevel: QRCode.CorrectLevel.H,
+                    });
+                } catch (e) {
+                    console.error('QR error', e);
+                }
+            };
+            renderQr(mobileConfigUrl);
             if (mobileUrlEl) {
                 mobileUrlEl.value = baseUrl;
             }
@@ -177,16 +194,22 @@
                     });
                 });
             }
-            if (qrEl && typeof QRCode !== 'undefined') {
-                new QRCode(qrEl, {
-                    text: mobileConfigUrl,
-                    width: 180,
-                    height: 180,
-                    colorDark: '#000000',
-                    colorLight: '#ffffff',
-                    correctLevel: QRCode.CorrectLevel.H,
-                });
-            }
+            const includeMobileCa = async () => {
+                if (window.location.protocol !== 'https:') return;
+                try {
+                    const res = await fetch('/api/v1/settings/mobile-ca');
+                    if (!res.ok) return;
+                    const ca = await res.json();
+                    if (!ca.available || typeof ca.ca_sha256 !== 'string' || !ca.ca_sha256) return;
+                    const caUrl = 'http://' + window.location.hostname + '/ca.crt';
+                    mobileConfigUrl += '&ca_url=' + encodeURIComponent(caUrl)
+                        + '&ca_sha256=' + encodeURIComponent(ca.ca_sha256);
+                    renderQr(mobileConfigUrl);
+                } catch (e) {
+                    return;
+                }
+            };
+            includeMobileCa();
         })();
 
         // Colapsable "Acceso desde app móvil"

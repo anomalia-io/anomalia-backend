@@ -20,7 +20,7 @@ El backend expone una API RESTful construida con **FastAPI**, protegida mediante
 | `/api/v1/notifications` | Notificaciones | Bandeja in-app por usuario (resultado de jobs, spec 017) y registro de dispositivos push (spec 018). |
 | `/api/v1/alerts` | Alertas IA | Alertas enriquecidas por IA: recientes, historial y override de criticidad (spec 018). |
 | `/api/v1/webhook` | Ingesta | Webhook de Alertmanager → `alert_history` + encolado de análisis IA (spec 018). |
-| `/api/v1/settings` | Configuración de Auth | Modo de autenticación (`auth_mode`) y configuración SSO/OIDC (spec 020). |
+| `/api/v1/settings` | Configuración de Auth | Modo de autenticación (`auth_mode`), configuración SSO/OIDC (spec 020) y CA pública para el QR móvil. |
 | `/api/v1/oidc` | OIDC / SSO | Login, callback, discovery y CRUD de proveedores OIDC (spec 020). |
 
 ---
@@ -157,6 +157,7 @@ Todos requieren rol **`admin`**. La service account se guarda en `system_setting
 
 ### Autenticación OIDC / SSO (specs/020)
 * **Ruta:** `GET /api/v1/settings/auth` — **Público.** Devuelve `{auth_mode, oidc_enabled, local_enabled}`. `local_enabled = auth_mode ∈ {local, local_only, hybrid}`. Web y móvil lo usan para decidir si muestran login local y/o el botón OIDC.
+* **Ruta:** `GET /api/v1/settings/mobile-ca` — **Público.** Devuelve `{available, ca_path, ca_sha256}` (modelo Pydantic estricto). `ca_path` es siempre `/ca.crt`; `ca_sha256` es el SHA-256 en hex de los bytes exactos de `/certs/external/ca.crt` (o de `$ANOMALIA_EXTERNAL_CA_DIR/ca.crt`). Si el PEM no existe o no se puede leer, responde `available=false` y `ca_sha256=null`. Solo expone la CA pública: nunca devuelve claves privadas. La web usa este endpoint para agregar `ca_url` y `ca_sha256` al deep link del QR móvil cuando accede por HTTPS y existe una CA publicable (`self_signed` generada o `provided` con `--ca`).
 * **Ruta:** `GET /api/v1/settings/sso` — **Permisos:** `admin`. Config SSO + proveedor activo (sin `client_secret`).
 * **Ruta:** `PUT /api/v1/settings/sso` — **Permisos:** `admin`. Upsert del proveedor OIDC y de `auth_mode`, `oidc_enabled`, `oidc_require_email_verified`, `oidc_auto_provision`, `default_oidc_provider_id`. Valores de `auth_mode`: `local`, `local_only`, `hybrid` (default), `oidc_only`.
 * **Ruta:** `GET /api/v1/oidc/login?session_type=web|mobile&provider_id=&redirect_uri=` — **Público.** Resuelve endpoints (OIDC Discovery con fallback a manuales), genera `state`/`nonce`/PKCE (S256), persiste `oidc_sessions` (TTL 10 min) y devuelve `{auth_url, state}`. El `redirect_uri` web (`provider.redirect_uri`) **debe** apuntar a este endpoint de callback `…/api/v1/oidc/callback`, no a la página estática `/auth/callback`.

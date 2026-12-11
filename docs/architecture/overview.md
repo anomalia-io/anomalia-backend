@@ -92,18 +92,25 @@ La terminación TLS la hace **Nginx**, no Uvicorn. El role `backend` despliega u
 En modo generado (`self_signed`), el role `certs` crea una **CA privada** (`external/ca.crt`,
 CN `Anomalia Root CA`) y un leaf firmado por esa CA (`external/fullchain.pem` y
 `external/privkey.pem`), con SAN para el hostname configurado, `localhost`, `127.0.0.1` y la IP
-del nodo. No es un leaf autofirmado aislado. Los clientes deben confiar manualmente en la CA;
-ningún componente del deploy la instala en navegadores o dispositivos. En modo `provided`, el
-operador entrega el fullchain y la clave sin passphrase, con un SAN que cubra el nombre/IP usado
-por los clientes.
+del nodo. No es un leaf autofirmado aislado. Los navegadores deben confiar manualmente en la CA;
+la app móvil la importa desde el QR (descarga `/ca.crt`, verifica `ca_sha256` y la usa en memoria).
+Ningún componente del deploy la instala en navegadores ni en el almacén del sistema. En modo
+`provided`, el operador entrega el fullchain y la clave sin passphrase, con un SAN que cubra el
+nombre/IP usado por los clientes, y opcionalmente la CA pública con `--ca`. Cuando hay CA privada
+(`self_signed` o `provided` con `--ca`), Nginx sirve la CA pública en `http://<hostname>/ca.crt`
+(puerto 80, sin TLS) y el backend publica su fingerprint en `GET /api/v1/settings/mobile-ca`;
+el QR móvil puede incluir `ca_url` y `ca_sha256` para que la app descargue y verifique la CA sin
+instalarla de antemano. En `provided` sin CA (certificado público) o `disabled` no se publica
+`/ca.crt`.
 
 El directorio `/opt/anomalia/certs` **sobrevive** al `destroy-infra.yml`. Para rotar el material
 generado o cambiar el SAN se usa `--tls-force` en el wrapper o `-e certs_force=true` en el
 playbook; los cambios de `certs_mode` requieren un deploy completo.
 
-Las rutas `/metrics`, `/healthz` y `/api/v1/webhook/alertmanager` están exentas del redirect
-HTTPS (el webhook porque Alertmanager postea en claro y un `301` descartaría las alertas); los
-hosts de loopback también quedan exentos para desarrollo local.
+Las rutas `/metrics`, `/healthz`, `/ca.crt` (cuando hay una CA publicable) y
+`/api/v1/webhook/alertmanager` están exentas del redirect HTTPS (el webhook porque Alertmanager
+postea en claro y un `301` descartaría las alertas); los hosts de loopback también quedan exentos
+para desarrollo local.
 
 Detalle operativo en `docs/ansible-deployment.md` del repo `anomalia-infra`.
 

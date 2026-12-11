@@ -1836,7 +1836,7 @@ export const admin = {
         const qrEl = document.getElementById('adminMobileQr');
         if (!mobileUrlEl) return;
         const baseUrl = window.location.origin;
-        const configUrl = 'anomalia://config?base_url=' + encodeURIComponent(baseUrl);
+        let configUrl = 'anomalia://config?base_url=' + encodeURIComponent(baseUrl);
         mobileUrlEl.value = baseUrl;
         if (copyBtn) {
             copyBtn.onclick = async () => {
@@ -1851,11 +1851,12 @@ export const admin = {
                 }
             };
         }
-        if (qrEl && typeof QRCode !== 'undefined') {
+        const renderQr = (text) => {
+            if (!qrEl || typeof QRCode === 'undefined') return;
             try {
                 qrEl.innerHTML = '';
                 new QRCode(qrEl, {
-                    text: configUrl,
+                    text,
                     width: 180,
                     height: 180,
                     colorDark: '#000000',
@@ -1865,7 +1866,25 @@ export const admin = {
             } catch (e) {
                 console.error('QR error', e);
             }
-        }
+        };
+        renderQr(configUrl);
+
+        const includeMobileCa = async () => {
+            if (window.location.protocol !== 'https:') return;
+            try {
+                const res = await fetch('/api/v1/settings/mobile-ca');
+                if (!res.ok) return;
+                const ca = await res.json();
+                if (!ca.available || typeof ca.ca_sha256 !== 'string' || !ca.ca_sha256) return;
+                const caUrl = 'http://' + window.location.hostname + '/ca.crt';
+                configUrl += '&ca_url=' + encodeURIComponent(caUrl)
+                    + '&ca_sha256=' + encodeURIComponent(ca.ca_sha256);
+                renderQr(configUrl);
+            } catch (e) {
+                return;
+            }
+        };
+        includeMobileCa();
 
         const toggle = document.getElementById('adminMobileAccessToggle');
         const panel = document.getElementById('adminMobileAccessPanel');

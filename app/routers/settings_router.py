@@ -1,8 +1,11 @@
+import hashlib
+import os
 from datetime import datetime
+from pathlib import Path
 from typing import Optional
 
 from fastapi import APIRouter, Depends, HTTPException
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 from ..auth import verify_admin_token
 from ..database import get_db_connection
@@ -12,6 +15,14 @@ router = APIRouter(prefix="/api/v1/settings", tags=["Settings"])
 
 # Modos de autenticación admitidos (spec 020).
 AUTH_MODES = ("local", "local_only", "hybrid", "oidc_only")
+
+
+class MobileCaSettings(BaseModel):
+    model_config = ConfigDict(strict=True)
+
+    available: bool
+    ca_path: str = "/ca.crt"
+    ca_sha256: str | None = None
 
 
 class SsoConfigRequest(BaseModel):
@@ -96,6 +107,23 @@ def _get_provider(provider_id: int) -> Optional[dict]:
     finally:
         cursor.close()
         conn.close()
+
+
+@router.get("/mobile-ca", response_model=MobileCaSettings)
+def get_mobile_ca() -> MobileCaSettings:
+    """Expone solo la CA pública y su hash para el QR móvil."""
+    external_ca_dir = Path(
+        os.environ.get("ANOMALIA_EXTERNAL_CA_DIR", "/certs/external")
+    )
+    try:
+        ca_bytes = (external_ca_dir / "ca.crt").read_bytes()
+    except OSError:
+        return MobileCaSettings(available=False, ca_sha256=None)
+
+    return MobileCaSettings(
+        available=True,
+        ca_sha256=hashlib.sha256(ca_bytes).hexdigest(),
+    )
 
 
 @router.get("/auth")
