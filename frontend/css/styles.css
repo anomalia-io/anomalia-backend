@@ -16,3 +16,17 @@ body { background-color: var(--bg-main); color: var(--text-main); }
 .dynamic-text-accent { color: var(--accent); }
 .dynamic-border { border-color: var(--border-color); }
 .dynamic-input { background-color: var(--bg-main); color: var(--text-main); border-color: var(--border-color); }
+.qr-frame {
+    display: inline-block;
+    max-width: 100%;
+    padding: 20px;
+    background: #ffffff;
+    border-radius: 12px;
+    line-height: 0;
+}
+.qr-frame img,
+.qr-frame canvas {
+    max-width: 100%;
+    height: auto;
+    image-rendering: pixelated;
+}

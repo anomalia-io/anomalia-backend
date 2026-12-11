@@ -1857,11 +1857,11 @@ export const admin = {
                 qrEl.innerHTML = '';
                 new QRCode(qrEl, {
                     text,
-                    width: 180,
-                    height: 180,
+                    width: 300,
+                    height: 300,
                     colorDark: '#000000',
                     colorLight: '#ffffff',
-                    correctLevel: QRCode.CorrectLevel.H,
+                    correctLevel: QRCode.CorrectLevel.M,
                 });
             } catch (e) {
                 console.error('QR error', e);
