@@ -101,7 +101,9 @@ nombre/IP usado por los clientes, y opcionalmente la CA pública con `--ca`. Cua
 (puerto 80, sin TLS) y el backend publica su fingerprint en `GET /api/v1/settings/mobile-ca`;
 el QR móvil puede incluir `ca_url` y `ca_sha256` para que la app descargue y verifique la CA sin
 instalarla de antemano. En `provided` sin CA (certificado público) o `disabled` no se publica
-`/ca.crt`.
+`/ca.crt`. El QR de la consola se renderiza a 300×300 px con corrección `M` y un marco blanco de
+20 px (quiet zone) para que lo lean la cámara del sistema y el escáner de la app; el ajuste vive en
+`frontend/css/styles.css`, `frontend/login.html` y `frontend/js/admin.js`.
 
 El directorio `/opt/anomalia/certs` **sobrevive** al `destroy-infra.yml`. Para rotar el material
 generado o cambiar el SAN se usa `--tls-force` en el wrapper o `-e certs_force=true` en el
